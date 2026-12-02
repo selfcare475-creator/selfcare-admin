@@ -180,3 +180,6 @@ insert into promo_codes(code, pct, starts_at, ends_at, active, once_per_phone, n
 values ('PREMIUM', 10, '2026-12-03 00:00 Africa/Cairo', '2026-12-10 00:00 Africa/Cairo', false, true,
         'عرض صفحة Self Care Pharmacy Premium')
 on conflict (code) do nothing;
+
+-- step 2 (applied as promo_codes_step2_field_visibility): promo_settings.field_hidden + promo_field_visible() for the site
+-- and promo_field_admin(p_key, p_hidden) for the admin switch. PREMIUM excludes the 19 "Weight loss" products.
