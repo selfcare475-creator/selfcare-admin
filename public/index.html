@@ -8782,5 +8782,185 @@ body.sc-role-manager #catPromoters,body.sc-role-manager #sectionPromoters{displa
   <div class="btns"><button type="submit" class="ok">تأكيد التصفية</button><button type="button" class="x" id="prPayClose">إلغاء</button></div>
 </form></div>
 <!-- PROMOTERS ADMIN END -->
+<!-- promo-codes admin v1 (T, 2/12/2026): "Codes" tab — make discount codes (code, %, from/until), switch them off,
+     see how many orders / sales each brought. Reads/writes only through promo_* functions (admin key). -->
+<style id="sc-codes-css">
+@media(min-width:431px){.category-row{grid-template-columns:repeat(7,1fr)!important}}
+body.sc-role-manager #catCodes,body.sc-role-manager #sectionCodes{display:none!important}
+#sectionCodes{color:#eef6ff;font-family:inherit}
+.pc-bar{display:grid;grid-template-columns:1fr 52px;gap:8px;margin-bottom:12px}
+.pc-bar button{min-height:50px;border-radius:14px;border:1px solid #2a3955;background:#121d31;color:#eef6ff;font:900 15px inherit}
+.pc-bar .pc-add{background:#17b8aa;color:#07101d;border-color:#23d3c4}
+.pc-card{background:#111a2b;border:1px solid #26344d;border-radius:20px;padding:14px;margin-bottom:12px}
+.pc-card.off{opacity:.62}
+.pc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pc-code{font:1000 22px monospace;letter-spacing:1px;color:#fbbf24;direction:ltr}
+.pc-st{border-radius:99px;padding:4px 11px;font-size:12px;font-weight:900}
+.pc-st.live{background:#14532d;color:#86efac}.pc-st.soon{background:#1e3a8a;color:#bfdbfe}.pc-st.end{background:#3f3f46;color:#d4d4d8}.pc-st.off{background:#7f1d1d;color:#fecaca}
+.pc-line{color:#9aa8bd;font-size:13px;font-weight:800;margin-top:6px;line-height:1.7}
+.pc-line b{color:#eef6ff}
+.pc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.pc-stats div{background:#0b1526;border:1px solid #26344d;border-radius:14px;padding:8px 6px;text-align:center}
+.pc-stats b{display:block;font-size:18px;color:#2dd4bf}.pc-stats span{font-size:11px;color:#9aa8bd;font-weight:800}
+.pc-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.pc-actions button{min-height:42px;border-radius:12px;border:0;font:900 12.5px inherit;background:#24324d;color:#fff}
+.pc-actions .pc-tog.on{background:#7f1d1d}.pc-actions .pc-tog{background:#15803d}
+.pc-olist{margin-top:10px;display:grid;gap:6px}
+.pc-o{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;background:#0b1526;border:1px solid #26344d;border-radius:12px;padding:8px 10px;font-size:12px}
+.pc-o .cx{color:#ef4444;font-weight:900}
+.pc-empty{text-align:center;color:#9aa8bd;padding:24px 8px;font-weight:800}
+.pc-help{background:#0b1526;border:1px dashed #2a3955;border-radius:14px;padding:10px 12px;color:#9aa8bd;font-size:12.5px;font-weight:700;margin-bottom:12px;line-height:1.7}
+#pcModal{position:fixed;inset:0;z-index:100000;background:rgba(3,8,16,.78);display:none;align-items:center;justify-content:center;padding:14px}
+#pcModal.on{display:flex}
+#pcModal form{width:100%;max-width:420px;background:#121d31;border:1px solid rgba(45,212,191,.5);border-radius:22px;padding:16px;display:grid;gap:9px;color:#eef6ff;max-height:92vh;overflow:auto}
+#pcModal label{font-size:12px;font-weight:900;color:#9aa8bd;display:grid;gap:4px}
+#pcModal input,#pcModal textarea{min-height:44px;border-radius:12px;border:1px solid #2a3955;background:#0b1526;color:#fff;font:700 14px inherit;padding:0 10px}
+#pcModal textarea{min-height:70px;padding:8px 10px;direction:ltr}
+#pcModal .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#pcModal .chk{display:flex;align-items:center;gap:8px;font-size:14px;color:#eef6ff}
+#pcModal .chk input{min-height:auto;width:20px;height:20px}
+#pcModal .btns{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:4px}
+#pcModal .btns button{min-height:46px;border-radius:14px;border:0;font:900 14px inherit}
+#pcModal .save{background:#17b8aa;color:#07101d}#pcModal .cancel{background:#24324d;color:#fff}
+#pcModal .del{min-height:42px;border-radius:14px;border:1px solid #7f1d1d;background:transparent;color:#f87171;font:900 13px inherit}
+#pcModal .err{color:#f87171;font-weight:800;min-height:1em;font-size:13px}
+#pcModal .hint{color:#fbbf24;font-size:12px;font-weight:800}
+</style>
+<section class="section" id="sectionCodes" dir="rtl">
+  <div class="pc-help">الزبون بيكتب الكود في السلة على الموقع، والخصم بيتحسب لوحده على المنتجات بس (مش التوصيل).
+    الكود بيشتغل من تاريخ البداية لتاريخ النهاية بتوقيت مصر، وبعدها بيقفل لوحده. كل رقم موبايل ياخده مرة واحدة.
+    أي لينك فيه <b dir="ltr">?code=الكود</b> بيحط الكود للزبون أوتوماتيك.</div>
+  <div class="pc-bar"><button type="button" class="pc-add" id="pcAdd">+ كود خصم جديد</button><button type="button" id="pcReload" aria-label="تحديث">↻</button></div>
+  <div id="pcList"><div class="pc-empty">جاري التحميل...</div></div>
+</section>
+<div id="pcModal" dir="rtl"><form id="pcForm" autocomplete="off">
+  <h3 style="margin:0" id="pcFormTitle">كود خصم جديد</h3>
+  <input type="hidden" id="pcId">
+  <div class="row2">
+    <label>الكود (إنجليزي)<input id="pcCode" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_\-]{3,30}" dir="ltr" style="text-transform:uppercase"></label>
+    <label>نسبة الخصم %<input id="pcPct" type="number" inputmode="numeric" min="1" max="90" required></label>
+  </div>
+  <div class="row2">
+    <label>يبدأ يوم<input id="pcFrom" type="date" required></label>
+    <label>آخر يوم (بيقفل آخر الليل)<input id="pcTo" type="date" required></label>
+  </div>
+  <div class="hint" id="pcDur"></div>
+  <label>أصناف مستثناة من الخصم (اسم الصنف زي ما هو في الموقع، كل صنف في سطر)<textarea id="pcEx" placeholder="Ozempic 0.25mg"></textarea></label>
+  <label>ملاحظة (ليك بس)<input id="pcNote"></label>
+  <label class="chk"><input type="checkbox" id="pcOnce" checked> مرة واحدة لكل رقم موبايل</label>
+  <label class="chk"><input type="checkbox" id="pcActive" checked> شغال</label>
+  <div class="err" id="pcErr"></div>
+  <div class="btns"><button type="submit" class="save">حفظ</button><button type="button" class="cancel" id="pcCancel">إلغاء</button></div>
+  <button type="button" class="del" id="pcDelete">🗑 حذف الكود</button>
+</form></div>
+<script id="sc-codes-js">
+(function(){
+  var SBU = "https://lbeuqkerbenrpycuvohl.supabase.co", SBK = window.SB_KEY || "sb_publishable_Lbqjl73U7lqbFNVB5Sj64A_vEe6z5cB";
+  var data = [], open = {};
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+  function key(){ try{ return localStorage.getItem("sc_admin_role_v1") || ""; }catch(e){ return ""; } }
+  function n(v){ return Math.round(Number(v) || 0).toLocaleString("en-US"); }
+  async function rpc(fn, body){
+    var r = await fetch(SBU + "/rest/v1/rpc/" + fn, {method:"POST", headers:{apikey:SBK, Authorization:"Bearer " + SBK, "Content-Type":"application/json"}, body:JSON.stringify(body)});
+    var j = await r.json().catch(function(){ return null; });
+    if(!r.ok) throw new Error((j && (j.message || j.hint)) || ("HTTP " + r.status));
+    return j;
+  }
+  /* dates are whole days in Cairo: start 00:00 of the first day, end 00:00 after the last day */
+  function cairoDay(iso){ return new Intl.DateTimeFormat("en-CA", {timeZone:"Africa/Cairo"}).format(new Date(iso)); }
+  function cairoOffset(day){ var d = new Date(day + "T12:00:00Z"); var h = Number(new Intl.DateTimeFormat("en-GB", {timeZone:"Africa/Cairo", hour:"2-digit", hour12:false}).format(d)); return h - 12; }
+  function startIso(day){ var o = cairoOffset(day); return day + "T00:00:00" + (o >= 0 ? "+" : "-") + String(Math.abs(o)).padStart(2, "0") + ":00"; }
+  function addDay(day, k){ var d = new Date(day + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); }
+  function show(day){ var p = day.split("-"); return +p[2] + "/" + +p[1]; }
+  function state(c){ var now = Date.now(); if(!c.active) return ["off", "موقوف"]; if(now < Date.parse(c.starts_at)) return ["soon", "لسه مابدأش"]; if(now >= Date.parse(c.ends_at)) return ["end", "انتهى"]; return ["live", "شغال دلوقتي"]; }
+  function card(c){
+    var st = state(c), from = cairoDay(c.starts_at), last = addDay(cairoDay(c.ends_at), -1);
+    var ex = (c.excluded || []).length ? "<br>مستثنى: <b>" + esc(c.excluded.join("، ")) + "</b>" : "";
+    return '<div class="pc-card' + (c.active ? "" : " off") + '"><div class="pc-top"><span class="pc-code">' + esc(c.code) + '</span><span class="pc-st ' + st[0] + '">' + st[1] + '</span></div>' +
+      '<div class="pc-line">خصم <b>' + c.pct + '%</b> على المنتجات · من <b>' + show(from) + '</b> لحد آخر يوم <b>' + show(last) + '</b>' +
+      (c.once_per_phone ? " · مرة لكل رقم" : "") + ex + (c.note ? '<br>' + esc(c.note) : "") + '</div>' +
+      '<div class="pc-stats"><div><b>' + n(c.orders) + '</b><span>طلبات</span></div><div><b>' + n(c.sales) + '</b><span>مبيعات (ج)</span></div><div><b>' + n(c.discount) + '</b><span>اتخصم (ج)</span></div></div>' +
+      '<div class="pc-actions"><button type="button" class="pc-tog' + (c.active ? " on" : "") + '" data-tog="' + c.id + '">' + (c.active ? "إيقاف" : "تشغيل") + '</button>' +
+      '<button type="button" data-orders="' + esc(c.code) + '">' + (open[c.code] ? "إخفاء" : "الطلبات") + '</button><button type="button" data-edit="' + c.id + '">تعديل</button></div>' +
+      '<div class="pc-olist" id="pcO' + c.id + '"></div></div>';
+  }
+  function render(){ $("pcList").innerHTML = data.length ? data.map(card).join("") : '<div class="pc-empty">مفيش أكواد لسه. دوس "+ كود خصم جديد".</div>';
+    data.forEach(function(c){ if(open[c.code]) showOrders(c); }); }
+  async function load(){
+    $("pcList").innerHTML = '<div class="pc-empty">جاري التحميل...</div>';
+    try{ data = await rpc("promo_codes_admin", {p_key:key()}) || []; render(); }
+    catch(e){ $("pcList").innerHTML = '<div class="pc-empty">مقدرتش أحمّل الأكواد: ' + esc(e.message) + '</div>'; }
+  }
+  async function showOrders(c){
+    var box = $("pcO" + c.id); if(!box) return;
+    box.innerHTML = '<div class="pc-empty" style="padding:8px">جاري التحميل...</div>';
+    try{
+      var list = await rpc("promo_code_orders_admin", {p_key:key(), p_code:c.code}) || [];
+      box.innerHTML = list.length ? list.map(function(o){ var d = new Date(o.at);
+        return '<div class="pc-o"><b>#' + o.id + '</b><span>' + d.toLocaleDateString("en-GB", {timeZone:"Africa/Cairo", day:"numeric", month:"numeric"}) + ' · ' + esc(o.hotel || "") +
+          (o.status === "Cancelled" ? ' · <span class="cx">ملغي</span>' : "") + '</span><span>' + n(o.total) + ' ج (−' + n(o.discount) + ')</span></div>'; }).join("")
+        : '<div class="pc-empty" style="padding:8px">مفيش طلبات بالكود ده لسه</div>';
+    }catch(e){ box.innerHTML = '<div class="pc-empty" style="padding:8px">' + esc(e.message) + '</div>'; }
+  }
+  function dur(){ var a = $("pcFrom").value, b = $("pcTo").value; if(!a || !b){ $("pcDur").textContent = ""; return; }
+    var days = Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
+    $("pcDur").textContent = days > 0 ? ("المدة " + days + " يوم — بيقفل لوحده آخر يوم " + show(b) + " الساعة 12 بالليل") : "آخر يوم لازم يكون بعد يوم البداية"; }
+  function openForm(c){
+    var today = cairoDay(new Date().toISOString());
+    $("pcFormTitle").textContent = c ? "تعديل الكود" : "كود خصم جديد";
+    $("pcId").value = c ? c.id : ""; $("pcCode").value = c ? c.code : ""; $("pcPct").value = c ? c.pct : 10;
+    $("pcFrom").value = c ? cairoDay(c.starts_at) : today; $("pcTo").value = c ? addDay(cairoDay(c.ends_at), -1) : addDay(today, 6);
+    $("pcEx").value = c ? (c.excluded || []).join("\n") : ""; $("pcNote").value = c && c.note || "";
+    $("pcOnce").checked = c ? !!c.once_per_phone : true; $("pcActive").checked = c ? !!c.active : true;
+    $("pcDelete").style.display = c ? "" : "none"; $("pcErr").textContent = ""; dur();
+    $("pcModal").classList.add("on");
+  }
+  function body(c){ return {id:c ? c.id : $("pcId").value, code:(c ? c.code : $("pcCode").value).trim().toUpperCase(), pct:c ? c.pct : Number($("pcPct").value),
+    starts_at:c ? c.starts_at : startIso($("pcFrom").value), ends_at:c ? c.ends_at : startIso(addDay($("pcTo").value, 1)),
+    once_per_phone:c ? c.once_per_phone : $("pcOnce").checked, active:c ? !c.active : $("pcActive").checked,
+    excluded:c ? (c.excluded || []) : $("pcEx").value.split("\n").map(function(s){ return s.trim(); }).filter(Boolean), note:c ? (c.note || "") : $("pcNote").value.trim()}; }
+  function init(){
+    if(!$("catCodes")){ var pb = $("catPromoters"); if(pb){ var b = document.createElement("button"); b.className = "category-btn"; b.id = "catCodes"; b.textContent = "Codes";
+      b.onclick = function(){ setCategory("codes"); }; pb.parentNode.insertBefore(b, pb.nextSibling); } }
+    var sec = $("sectionCodes"), ps = $("sectionPromoters"); if(sec && ps && sec.previousElementSibling !== ps) ps.parentNode.insertBefore(sec, ps.nextSibling);
+    $("pcAdd").onclick = function(){ openForm(null); };
+    $("pcReload").onclick = load;
+    $("pcCancel").onclick = function(){ $("pcModal").classList.remove("on"); };
+    $("pcFrom").onchange = dur; $("pcTo").onchange = dur;
+    $("pcList").addEventListener("click", async function(e){
+      var b = e.target.closest("button"); if(!b) return;
+      if(b.dataset.edit){ openForm(data.find(function(x){ return String(x.id) === b.dataset.edit; })); }
+      if(b.dataset.orders){ var c = data.find(function(x){ return x.code === b.dataset.orders; }); open[c.code] = !open[c.code]; b.textContent = open[c.code] ? "إخفاء" : "الطلبات"; if(open[c.code]) showOrders(c); else $("pcO" + c.id).innerHTML = ""; }
+      if(b.dataset.tog){ var c2 = data.find(function(x){ return String(x.id) === b.dataset.tog; }); b.disabled = true;
+        try{ await rpc("promo_code_save_admin", {p_key:key(), p:body(c2)}); load(); }catch(err){ alert("مقدرتش أغيّر الكود: " + err.message); b.disabled = false; } }
+    });
+    $("pcForm").addEventListener("submit", async function(e){
+      e.preventDefault();
+      if($("pcTo").value < $("pcFrom").value){ $("pcErr").textContent = "آخر يوم لازم يكون بعد يوم البداية"; return; }
+      try{ await rpc("promo_code_save_admin", {p_key:key(), p:body(null)}); $("pcModal").classList.remove("on"); load(); }
+      catch(err){ $("pcErr").textContent = /duplicate|unique/i.test(err.message) ? "الكود ده موجود قبل كده" : ("مقدرتش أحفظ: " + err.message); }
+    });
+    $("pcDelete").onclick = async function(){
+      if(!confirm("متأكد إنك عايز تحذف الكود ده؟")) return;
+      try{ var r = await rpc("promo_code_delete_admin", {p_key:key(), p_id:Number($("pcId").value)});
+        if(r && r.ok){ $("pcModal").classList.remove("on"); load(); }
+        else $("pcErr").textContent = r && r.reason === "has_orders" ? "الكود ده عليه طلبات، فمش هينفع يتحذف — اعمله إيقاف بدل كده" : "مقدرتش أحذف";
+      }catch(err){ $("pcErr").textContent = err.message; }
+    };
+    var _sc = window.setCategory;
+    if(typeof _sc === "function") window.setCategory = function(cat){
+      if(cat === "codes" && window.SC_ROLE !== "admin") cat = "orders";
+      var r = _sc.apply(this, [cat === "codes" ? "__codes" : cat].concat([].slice.call(arguments, 1)));
+      $("sectionCodes").classList.toggle("active", cat === "codes");
+      $("catCodes").classList.toggle("active", cat === "codes");
+      if(cat === "codes") load();
+      return r;
+    };
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+
 </body>
 </html>
