@@ -8783,7 +8783,8 @@ body.sc-role-manager #catPromoters,body.sc-role-manager #sectionPromoters{displa
   <div class="btns"><button type="submit" class="ok">تأكيد التصفية</button><button type="button" class="x" id="prPayClose">إلغاء</button></div>
 </form></div>
 <!-- PROMOTERS ADMIN END -->
-<!-- promo-codes admin v1 (T, 2/12/2026): "Codes" tab — make discount codes (code, %, from/until), switch them off,
+<!-- promo-codes admin v2 (T, 3/12/2026): + Premium cards box (on/off, cards sent/used, view each card).
+     v1 (T, 2/12/2026): "Codes" tab — make discount codes (code, %, from/until), switch them off,
      see how many orders / sales each brought. Reads/writes only through promo_* functions (admin key). -->
 <style id="sc-codes-css">
 @media(min-width:431px){.category-row{grid-template-columns:repeat(7,1fr)!important}}
@@ -8830,12 +8831,34 @@ body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc
 #pcModal .del{min-height:42px;border-radius:14px;border:1px solid #7f1d1d;background:transparent;color:#f87171;font:900 13px inherit}
 #pcModal .err{color:#f87171;font-weight:800;min-height:1em;font-size:13px}
 #pcModal .hint{color:#fbbf24;font-size:12px;font-weight:800}
+.pk-box{background:linear-gradient(135deg,#1c160a,#111a2b);border:1px solid #6b5420;border-radius:20px;padding:12px;margin-bottom:14px}
+.pk-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pk-head b{display:block;font-size:15px;color:#F3D27A}.pk-head span{font-size:12px;color:#9aa8bd;font-weight:800}
+.pk-head button{min-height:40px;border-radius:12px;border:0;padding:0 14px;font:900 13px inherit;color:#fff;background:#15803d;white-space:nowrap}
+.pk-head button.on{background:#7f1d1d}
+.pk-help{color:#c9b98f;font-size:12px;font-weight:700;line-height:1.7;margin:8px 0}
+.pk-help b{color:#F3D27A}
+.pk-list{display:grid;gap:6px;margin-top:10px;max-height:420px;overflow:auto}
+.pk-c{display:grid;grid-template-columns:1fr auto;gap:4px 8px;background:#0b1526;border:1px solid #26344d;border-radius:12px;padding:8px 10px;font-size:12px}
+.pk-c .cd{font:900 14px monospace;color:#fbbf24;direction:ltr;text-align:right}
+.pk-c .ph{direction:ltr;text-align:left;color:#eef6ff;font-weight:800}
+.pk-c .mt{color:#9aa8bd;font-weight:700;grid-column:1/-1}
+.pk-c a{color:#2dd4bf;font-weight:900;text-decoration:none}
+.pk-tag{border-radius:99px;padding:2px 9px;font-size:11px;font-weight:900}
+.pk-tag.used{background:#14532d;color:#86efac}.pk-tag.open{background:#1e3a8a;color:#bfdbfe}.pk-tag.end{background:#3f3f46;color:#d4d4d8}.pk-tag.wait{background:#78350f;color:#fde68a}
 </style>
 <section class="section" id="sectionCodes" dir="rtl">
   <div class="pc-help">الزبون بيكتب الكود في السلة على الموقع، والخصم بيتحسب لوحده على المنتجات بس (مش التوصيل).
     الكود بيشتغل من تاريخ البداية لتاريخ النهاية بتوقيت مصر، وبعدها بيقفل لوحده. كل رقم موبايل ياخده مرة واحدة.
     أي لينك فيه <b dir="ltr">?code=الكود</b> بيحط الكود للزبون أوتوماتيك.</div>
   <div class="pc-field" id="pcField"><div><b>خانة الكود في الموقع</b><span id="pcFieldSt">...</span></div><button type="button" id="pcFieldBtn" disabled>...</button></div>
+  <div class="pk-box" id="pkBox">
+    <div class="pk-head"><div><b>💳 كروت البريميم (واتساب)</b><span id="pkSt">...</span></div><button type="button" id="pkBtn" disabled>...</button></div>
+    <div class="pk-help">بعد أول أوردر يتسلّم، العميل بياخد مع رسالة التقييم كارت دهبي فيه QR بخصم <b id="pkPct">10</b>% مرة واحدة، صالح <b id="pkDays">30</b> يوم.
+      أي حد معاه الكارت يقدر يستخدمه، بس مرة واحدة بس، والأوردر بتاعه مبيتحسبش لأي مروج.</div>
+    <div class="pc-stats" id="pkStats"></div>
+    <div class="pk-list" id="pkList"></div>
+  </div>
   <div class="pc-bar"><button type="button" class="pc-add" id="pcAdd">+ كود خصم جديد</button><button type="button" id="pcReload" aria-label="تحديث">↻</button></div>
   <div id="pcList"><div class="pc-empty">جاري التحميل...</div></div>
 </section>
@@ -8904,7 +8927,7 @@ body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc
   }
   async function load(){
     $("pcList").innerHTML = '<div class="pc-empty">جاري التحميل...</div>';
-    loadField();
+    loadField(); loadCards();
     try{ data = await rpc("promo_codes_admin", {p_key:key()}) || []; render(); }
     catch(e){ $("pcList").innerHTML = '<div class="pc-empty">مقدرتش أحمّل الأكواد: ' + esc(e.message) + '</div>'; }
   }
@@ -8936,7 +8959,35 @@ body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc
     starts_at:c ? c.starts_at : startIso($("pcFrom").value), ends_at:c ? c.ends_at : startIso(addDay($("pcTo").value, 1)),
     once_per_phone:c ? c.once_per_phone : $("pcOnce").checked, active:c ? !c.active : $("pcActive").checked,
     excluded:c ? (c.excluded || []) : $("pcEx").value.split("\n").map(function(s){ return s.trim(); }).filter(Boolean), note:c ? (c.note || "") : $("pcNote").value.trim()}; }
+  /* ---- Premium cards (premium_cards_admin / premium_cards_switch_admin) ---- */
+  var CARD_FN = SBU + "/functions/v1/premium-card?code=";
+  function d2(iso){ return iso ? new Date(iso).toLocaleDateString("en-GB", {timeZone:"Africa/Cairo", day:"numeric", month:"numeric"}) : "—"; }
+  function paintCards(j){
+    if(!j) return;
+    $("pkSt").textContent = j.enabled ? "شغالة — بتتبعت مع رسالة التقييم" : "موقوفة — مفيش كروت بتتبعت";
+    var b = $("pkBtn"); b.textContent = j.enabled ? "إيقاف" : "تشغيل"; b.className = j.enabled ? "on" : ""; b.disabled = false; b.dataset.on = j.enabled ? "1" : "";
+    $("pkPct").textContent = j.pct; $("pkDays").textContent = j.days;
+    var cards = j.cards || [], now = Date.now();
+    var sent = cards.filter(function(c){ return c.sent_at; }).length, used = cards.filter(function(c){ return c.used_order; });
+    var sales = used.reduce(function(t, c){ return t + (Number(c.used_total) || 0); }, 0);
+    $("pkStats").innerHTML = '<div><b>' + n(sent) + '</b><span>كروت اتبعتت</span></div><div><b>' + n(used.length) + '</b><span>اتستخدمت</span></div><div><b>' + n(sales) + '</b><span>مبيعات (ج)</span></div>';
+    $("pkList").innerHTML = cards.length ? cards.map(function(c){
+      var tag = c.used_order ? '<span class="pk-tag used">اتستخدم · #' + c.used_order + '</span>'
+        : (now >= Date.parse(c.expires_at) ? '<span class="pk-tag end">انتهى</span>'
+        : (!c.sent_at ? '<span class="pk-tag wait">متبعتش لسه</span>' : '<span class="pk-tag open">لسه متستخدمش</span>'));
+      return '<div class="pk-c"><span class="cd">' + esc(c.code) + '</span>' + tag + '<span class="ph">' + esc(c.masked) + '</span>' +
+        '<a href="' + CARD_FN + encodeURIComponent(c.code) + '" target="_blank" rel="noopener">عرض الكارت</a>' +
+        '<span class="mt">اتعمل ' + d2(c.issued_at) + (c.source_order ? ' من أوردر #' + c.source_order : '') + ' · صالح لحد ' + d2(c.expires_at) +
+        (c.used_order ? ' · الأوردر ' + n(c.used_total) + ' ج (−' + n(c.used_discount) + ')' : '') + '</span></div>';
+    }).join("") : '<div class="pc-empty" style="padding:10px">مفيش كروت اتعملت لسه</div>';
+  }
+  async function loadCards(){
+    try{ paintCards(await rpc("premium_cards_admin", {p_key:key()})); }
+    catch(e){ $("pkSt").textContent = "مقدرتش أقرأ الكروت: " + e.message; }
+  }
   function init(){
+    $("pkBtn").onclick = async function(){ this.disabled = true;
+      try{ await rpc("premium_cards_switch_admin", {p_key:key(), p_on:!this.dataset.on}); loadCards(); }catch(e){ alert("مقدرتش أغيّر: " + e.message); this.disabled = false; } };
     /* 3/12 (T): Codes lives inside Settings as its own fold (no separate top button) */
     var acc = document.querySelector("#sectionSettings .settings-accordion"), sec = $("sectionCodes");
     if(acc && sec && !$("settingsToggleCodes")){
