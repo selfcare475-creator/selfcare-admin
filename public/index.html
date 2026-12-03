@@ -9063,9 +9063,9 @@ body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc
       rows.forEach(function(o){
         var src = label(o.attribution), pc = o.promoter_code;
         var by = pc != null ? (Number(pc) === 72 ? "الموقع التشيكي" : (nm[pc] || ("مروّج " + pc))) : "";
-        var key = src;
+        var key = by || src; /* 3/12 (T): promoter orders are grouped under the promoter, not as "unknown" */
         (g[key] = g[key] || {n:0, t:0, ids:[]});
-        g[key].n++; g[key].t += Number(o.total) || 0; g[key].ids.push("#" + o.id + (by ? " · " + by : "")); sum += Number(o.total) || 0;
+        g[key].n++; g[key].t += Number(o.total) || 0; g[key].ids.push("#" + o.id + (by && src !== "مش معروف" ? " · " + src : "")); sum += Number(o.total) || 0;
       });
       var keys = Object.keys(g).sort(function(a, b){ return g[b].n - g[a].n || g[b].t - g[a].t; });
       var html = '<div class="src-kpis"><div class="src-kpi"><b>' + rows.length + '</b><span>طلب</span></div><div class="src-kpi"><b>' + Math.round(sum).toLocaleString("en") + '</b><span>جنيه</span></div></div>';
