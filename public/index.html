@@ -9059,6 +9059,31 @@ body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc
       var nm = await loadNames();
       var r = await fetch(SBU + "/rest/v1/orders?select=id,total,status,attribution,promoter_code&created_at=gte." + encodeURIComponent(from) + "&created_at=lt." + encodeURIComponent(to) + "&order=id.asc&limit=1000", {headers:{apikey:SBK, Authorization:"Bearer " + SBK}});
       var rows = await r.json(); if(!Array.isArray(rows)) throw new Error("load");
+      /* 3/12 (T): orders without a saved source -> use the site visit of the same session (google, facebook, direct...) */
+      var vmap = {};
+      try{
+        var rv = await fetch(SBU + "/rest/v1/rpc/order_visit_sources", {method:"POST", headers:{apikey:SBK, Authorization:"Bearer " + SBK, "Content-Type":"application/json"}, body:JSON.stringify({p_from:from, p_to:to})});
+        var vj = await rv.json(); (Array.isArray(vj) ? vj : []).forEach(function(x){ vmap[x.order_id] = x; });
+      }catch(e){}
+      function fromVisit(x){
+        if(!x) return null;
+        var h = String(x.visit || "").toLowerCase(), d = String(x.device || "");
+        if(/google\./.test(h) && !/mail|android\.gm/.test(h)) return "google/organic";
+        if(/android\.gm|mail\.google/.test(h)) return "gmail";
+        if(/facebook|fb\.com/.test(h)) return "facebook/link";
+        if(/instagram/.test(h)) return "instagram/link";
+        if(/chatgpt|openai/.test(h)) return "chatgpt";
+        if(/bing\./.test(h)) return "bing/organic";
+        if(/yandex/.test(h)) return "yandex/organic";
+        if(/seznam/.test(h)) return "seznam";
+        if(h && h !== "direct" && !/selfcare-|pages\.dev/.test(h)) return "ref/" + h.replace(/^www\./, "");
+        if(/-facebook/.test(d)) return "direct/facebook-app";
+        if(/-whatsapp/.test(d)) return "direct/whatsapp";
+        if(/-instagram/.test(d)) return "direct/instagram-app";
+        if(h === "direct" || h) return "direct";
+        return null;
+      }
+      rows.forEach(function(o){ if(!o.attribution){ var a = fromVisit(vmap[o.id]); if(a) o.attribution = a; } });
       rows = rows.filter(function(o){ return !/cancel|ملغ/i.test(String(o.status || "")); });
       var g = {}, sum = 0;
       rows.forEach(function(o){
