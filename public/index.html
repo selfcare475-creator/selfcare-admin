@@ -8407,6 +8407,7 @@ window.scMobAdmin = { open() { boot(); if (entered) reload(true); } };
 #scRoleBar{position:fixed;left:8px;bottom:8px;z-index:9999;display:flex;gap:6px;align-items:center;background:rgba(18,29,49,.92);border:1px solid rgba(255,255,255,.12);border-radius:99px;padding:4px 6px 4px 10px;font:700 11px system-ui;color:#cfe3f5}
 #scRoleBar button{border:0;border-radius:99px;padding:4px 10px;background:#24324d;color:#fff;font:700 11px system-ui}
 body.sc-role-manager #catReports,body.sc-role-manager #sectionReports{display:none!important}
+body.sc-role-manager #catSettings,body.sc-role-manager #sectionSettings{display:none!important} /* 3/12 (T): manager has no Settings */
 </style>
 <div id="scGate" hidden><form id="scGateForm" autocomplete="off">
 <h2>Self care admin</h2><p>اكتب الباسورد عشان تفتح</p>
@@ -8436,8 +8437,8 @@ body.sc-role-manager #catReports,body.sc-role-manager #sectionReports{display:no
     document.getElementById("scRoleBar").hidden = false;
     document.getElementById("scRoleName").textContent = r.label;
     if(r.role === "manager"){
-      var sec = document.getElementById("sectionReports");
-      if(sec && sec.classList.contains("active") && typeof window.setCategory === "function") window.setCategory("orders");
+      var sec = document.getElementById("sectionReports"), st = document.getElementById("sectionSettings");
+      if(((sec && sec.classList.contains("active")) || (st && st.classList.contains("active"))) && typeof window.setCategory === "function") window.setCategory("orders");
     }
     return true;
   }
