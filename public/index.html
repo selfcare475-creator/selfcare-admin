@@ -8786,7 +8786,7 @@ body.sc-role-manager #catPromoters,body.sc-role-manager #sectionPromoters{displa
      see how many orders / sales each brought. Reads/writes only through promo_* functions (admin key). -->
 <style id="sc-codes-css">
 @media(min-width:431px){.category-row{grid-template-columns:repeat(7,1fr)!important}}
-body.sc-role-manager #catCodes,body.sc-role-manager #sectionCodes{display:none!important}
+body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc-role-manager #settingsPanelCodes,body.sc-role-manager #sectionCodes{display:none!important}
 #sectionCodes{color:#eef6ff;font-family:inherit}
 .pc-bar{display:grid;grid-template-columns:1fr 52px;gap:8px;margin-bottom:12px}
 .pc-bar button{min-height:50px;border-radius:14px;border:1px solid #2a3955;background:#121d31;color:#eef6ff;font:900 15px inherit}
@@ -8936,9 +8936,20 @@ body.sc-role-manager #catCodes,body.sc-role-manager #sectionCodes{display:none!i
     once_per_phone:c ? c.once_per_phone : $("pcOnce").checked, active:c ? !c.active : $("pcActive").checked,
     excluded:c ? (c.excluded || []) : $("pcEx").value.split("\n").map(function(s){ return s.trim(); }).filter(Boolean), note:c ? (c.note || "") : $("pcNote").value.trim()}; }
   function init(){
-    if(!$("catCodes")){ var pb = $("catPromoters"); if(pb){ var b = document.createElement("button"); b.className = "category-btn"; b.id = "catCodes"; b.textContent = "Codes";
-      b.onclick = function(){ setCategory("codes"); }; pb.parentNode.insertBefore(b, pb.nextSibling); } }
-    var sec = $("sectionCodes"), ps = $("sectionPromoters"); if(sec && ps && sec.previousElementSibling !== ps) ps.parentNode.insertBefore(sec, ps.nextSibling);
+    /* 3/12 (T): Codes lives inside Settings as its own fold (no separate top button) */
+    var acc = document.querySelector("#sectionSettings .settings-accordion"), sec = $("sectionCodes");
+    if(acc && sec && !$("settingsToggleCodes")){
+      var t = document.createElement("button"); t.className = "settings-toggle"; t.id = "settingsToggleCodes";
+      t.innerHTML = '<span>أكواد الخصم (Codes)</span><span class="arrow">⌄</span>';
+      var pn = document.createElement("div"); pn.className = "settings-panel"; pn.id = "settingsPanelCodes";
+      var card = document.createElement("div"); card.className = "panel-card"; pn.appendChild(card);
+      sec.classList.add("active"); card.appendChild(sec);
+      t.onclick = function(){ toggleSettingsPanel("codes"); if(pn.classList.contains("active")) load(); };
+      acc.appendChild(t); acc.appendChild(pn);
+    }
+    function roleSync(){ var ok = window.SC_ROLE === "admin", t2 = $("settingsToggleCodes"), p2 = $("settingsPanelCodes");
+      if(t2) t2.style.display = ok ? "" : "none"; if(p2 && !ok){ p2.classList.remove("active"); p2.style.display = "none"; } else if(p2) p2.style.display = ""; }
+    roleSync();
     $("pcAdd").onclick = function(){ openForm(null); };
     $("pcReload").onclick = load;
     $("pcFieldBtn").onclick = function(){ this.disabled = true; loadField(!this.dataset.hidden); };
@@ -8966,11 +8977,11 @@ body.sc-role-manager #catCodes,body.sc-role-manager #sectionCodes{display:none!i
     };
     var _sc = window.setCategory;
     if(typeof _sc === "function") window.setCategory = function(cat){
-      if(cat === "codes" && window.SC_ROLE !== "admin") cat = "orders";
-      var r = _sc.apply(this, [cat === "codes" ? "__codes" : cat].concat([].slice.call(arguments, 1)));
-      $("sectionCodes").classList.toggle("active", cat === "codes");
-      $("catCodes").classList.toggle("active", cat === "codes");
-      if(cat === "codes") load();
+      var toCodes = cat === "codes" && window.SC_ROLE === "admin";
+      if(cat === "codes") cat = toCodes ? "settings" : "orders";
+      var r = _sc.apply(this, [cat].concat([].slice.call(arguments, 1)));
+      roleSync();
+      if(toCodes){ var p3 = $("settingsPanelCodes"); if(p3 && !p3.classList.contains("active")) toggleSettingsPanel("codes"); load(); if(p3) p3.scrollIntoView({block:"start"}); }
       return r;
     };
   }
