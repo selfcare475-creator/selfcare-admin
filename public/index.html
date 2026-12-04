@@ -1356,7 +1356,7 @@ html.modal-open,body.modal-open{overflow:hidden!important;overscroll-behavior:no
           <div class="pm-mgrs-menu" id="pmMgrsMenu">
             <button onclick="pmMgrsClose();bsOpen()"><span class="pm-mgrs-dot" style="background:#f59e0b"></span>🏆 Best Sellers</button>
             <button onclick="pmMgrsClose();bgOpen()"><span class="pm-mgrs-dot" style="background:#8b5cf6"></span>🎨 البادجات</button>
-            <button onclick="pmMgrsClose();cgOpen()"><span class="pm-mgrs-dot" style="background:#0891b2"></span>📁 التصنيفات</button>
+            <button onclick="pmMgrsClose();kmOpen()"><span class="pm-mgrs-dot" style="background:#0891b2"></span>🎁 الشنط الجاهزة</button>
           </div>
         </div>
       </div>
@@ -5311,10 +5311,11 @@ if(activeCategory==='settings')setTimeout(renderHotelDeliveryFees,100);
         </div>
       </div>
       <div class="pm-field-row">
-        <div class="pm-field"><label class="pm-label">القسم الرئيسي (انجليزي)</label><select class="pm-select" id="pmCat_en" onchange="pmCatChanged('en')"></select></div>
-        <div class="pm-field"><label class="pm-label">القسم الرئيسي (تشيكي)</label><select class="pm-select" id="pmCat_cz" onchange="pmCatChanged('cz')"></select></div>
+        <div class="pm-field"><label class="pm-label">القسم الرئيسي على الموقع</label><select class="pm-select" id="pmCat_en" onchange="pmCatChanged('en')"></select></div>
+        <div class="pm-field"><label class="pm-label">القسم الفرعي <span style="color:#fbbf24;font-weight:800;font-size:10px">— ده اللي بيحدد مكان الصنف في الموقع</span></label><select class="pm-select" id="pmSub"></select></div>
       </div>
-      <div class="pm-field"><label class="pm-label">القسم الفرعي <span style="color:#fbbf24;font-weight:800;font-size:10px">— ده اللي بيحدد مكان الصنف في الموقع</span></label><select class="pm-select" id="pmSub"></select></div>
+      <div class="pm-field"><label class="pm-label">👶 قسم الأطفال <span style="color:#5eead4;font-weight:800;font-size:10px">— لو اخترت، الصنف يظهر كمان في قسم الأطفال</span></label><select class="pm-select" id="pmKids"></select></div>
+      <div class="pm-field wide"><label class="pm-label">🌴 احتياجات السياح <span style="color:#5eead4;font-weight:800;font-size:10px">— علّم الأقسام اللي الصنف يظهر فيها كمان</span></label><div class="pm-checkboxes" id="pmTourist" style="flex-wrap:wrap"></div></div>
       <div class="pm-field"><label class="pm-label">المادة الفعالة <span style="color:#5eead4;font-weight:800;font-size:10px">— بتظهر تحت اسم الصنف في الموقع (للأدوية)</span></label><input class="pm-input" id="pmActive" dir="ltr" placeholder="مثال: Paracetamol + Caffeine"></div>
       <div class="pm-field"><label class="pm-label">البادج (Card Text)</label><select class="pm-select" id="pmBadge" onchange="pmUpdatePreview()"></select></div>
       <div class="pm-field wide">
@@ -5501,6 +5502,62 @@ if(activeCategory==='settings')setTimeout(renderHotelDeliveryFees,100);
   // identical to the keys of DB_SUB_TO_SITE in selfcare-en / selfcare-cz.
   var PM_SUBS={"cold_flu": ["Cold & flu", "Cough & mucus", "Nasal congestion", "Throat & cough"], "pain_relief": ["Pain & fever", "Muscle & joint", "Migraine"], "digestion": ["Digestion", "Reflux & acidity", "Diarrhea & gut", "Cramps & bloating", "Nausea", "Constipation", "Antiparasitic"], "allergy": ["Allergy"], "antibiotics": ["Antibiotics"], "chronic_care": ["Chronic care", "Mental health", "Urinary & kidney"], "weight_loss_diabetes": ["Diabetes", "Weight loss"], "womens_care": ["Women's care"], "mens_health": ["Men's health"], "eyes_ears": ["Eyes & ears"], "oral_care": ["Oral care"], "sleep": ["Sleep support"], "vitamins": ["Vitamins & minerals", "Omega 3", "Hair, skin & nails", "Collagen (oral)", "Immunity", "Herbal teas", "Gym & fitness", "Energy & performance", "Men's vitality"], "sun_beach": ["Sunscreen SPF 50", "Sunscreen SPF 30-45", "Kids sun", "Tanning", "After sun", "Sun & beach"], "skin_care": ["Skin medicines", "Antiviral", "Hemorrhoid care", "Baby care"], "cosmetics": ["Face creams", "Anti-aging & collagen", "Face ampoules", "Eye care", "Serums", "Face masks", "Scrubs & exfoliation", "Body care", "Deodorant", "Soap & cleansing", "Foot & hand care", "Lips", "Mosquito protection"], "eva_cosmetics": ["Face creams", "Anti-aging & collagen", "Face ampoules", "Eye care", "Serums", "Face masks", "Scrubs & exfoliation", "Body care", "Deodorant", "Soap & cleansing", "Foot & hand care", "Lips"], "hair_care": ["Shampoo", "Conditioner", "Hair mask", "Hair serum & oil", "Natural oils", "Hair ampoules", "Hair loss", "Anti-dandruff"]};
   window.SC_TAXONOMY=PM_SUBS;
+
+  // ===== kids-section 4/12 (T): the admin shows the SAME sections as the site =====
+  // Each site subcategory is saved into the DB with the old (main_category, subcategory) pair
+  // the site already understands, so nothing else that reads the DB changes.
+  var SITE_TAX=[
+    {k:"medicine",l:"💊 Medicines — أدوية",subs:[
+      ["Diarrhea","digestion","Diarrhea & gut"],["Weight loss","weight_loss_diabetes","Weight loss"],
+      ["Pain, fever & headache","pain_relief","Pain & fever",["Migraine"]],["Sleep","sleep","Sleep support"],
+      ["Antibiotics","antibiotics","Antibiotics"],["Cold & blocked nose","cold_flu","Cold & flu",["Nasal congestion"]],
+      ["Cough & mucus","cold_flu","Cough & mucus"],["Sore throat","cold_flu","Throat & cough"],
+      ["Heartburn & reflux","digestion","Reflux & acidity"],["Cramps & bloating","digestion","Cramps & bloating"],
+      ["Nausea & vomiting","digestion","Nausea"],["Muscles & joints","pain_relief","Muscle & joint"],
+      ["Allergy","allergy","Allergy"],["Skin medicines","skin_care","Skin medicines",["Antiviral"]],
+      ["Eyes & ears","eyes_ears","Eyes & ears"],["Digestion","digestion","Digestion",["Constipation","Antiparasitic"]],
+      ["Diabetes","weight_loss_diabetes","Diabetes",["Weight loss & diabetes"]],
+      ["Veins & circulation","chronic_care","Veins & circulation",["Hemorrhoid care"]],
+      ["Chronic care","chronic_care","Chronic care",["Urinary & kidney"]],["Mental health","chronic_care","Mental health"],
+      ["Men’s health","mens_health","Men's health"],["Women’s care","womens_care","Women's care"]]},
+    {k:"supplements",l:"🌿 Supplements — مكملات",subs:[
+      ["Vitamins & minerals","vitamins","Vitamins & minerals",["Omega 3","Hair, skin & nails"]],["Herbal teas","vitamins","Herbal teas"],
+      ["Collagen","vitamins","Collagen (oral)"],["Energy & performance","vitamins","Energy & performance"],
+      ["Gym & fitness","vitamins","Gym & fitness",["Sport & protein","Gym"]],["Men’s vitality","vitamins","Men's vitality"],
+      ["Immunity","vitamins","Immunity"]]},
+    {k:"skin",l:"🧴 Skin & body — بشرة وجسم",subs:[
+      ["Anti-aging & collagen","cosmetics","Anti-aging & collagen"],["Moisturizing & brightening","cosmetics","Face creams"],
+      ["Face ampoules","cosmetics","Face ampoules"],["Eyes & lashes","cosmetics","Eye care"],["Serums","cosmetics","Serums"],
+      ["Masks","cosmetics","Face masks"],["Scrubs","cosmetics","Scrubs & exfoliation"],
+      ["Body care","cosmetics","Body care",["Nail care","Cosmetics"]],["Deodorants","cosmetics","Deodorant"],
+      ["Facial wash","cosmetics","Soap & cleansing"],["Foot & hand care","cosmetics","Foot & hand care"],["Lips","cosmetics","Lips"],
+      ["Baby & kids","skin_care","Baby care"],["Dental care","oral_care","Oral care"],["Repellents","cosmetics","Mosquito protection"]]},
+    {k:"hair",l:"💇 Hair — شعر",subs:[
+      ["Shampoos","hair_care","Shampoo"],["Conditioners","hair_care","Conditioner"],["Hair masks","hair_care","Hair mask"],
+      ["Serums & oils","hair_care","Hair serum & oil",["Hair care"]],["Natural oils","hair_care","Natural oils"],
+      ["Ampoules","hair_care","Hair ampoules"],["Hair loss care","hair_care","Hair loss"],["Anti-dandruff","hair_care","Anti-dandruff"]]},
+    {k:"sun",l:"☀️ Sun — شمس",subs:[
+      ["Sun protection SPF 50","sun_beach","Sunscreen SPF 50"],["Sun protection SPF 30–45","sun_beach","Sunscreen SPF 30-45",["Sunscreen"]],
+      ["Kids sun protection","sun_beach","Kids sun"],["Tanning oils","sun_beach","Tanning"],["After sun","sun_beach","After sun",["Sun & beach"]]]}
+  ];
+  var SITE_KIDS=[["Kids medicines","أدوية أطفال"],["Kids vitamins","فيتامينات أطفال"],["Baby care","عناية بالبيبي"],["Kids sunscreen","واقي شمس أطفال"]];
+  var SITE_TOURIST=[["Diarrhea & stomach","إسهال ومعدة"],["Sunburn & SPF","حروق شمس وواقي"],["Cold & sore throat","برد وزور"],["Pain & fever","وجع وحرارة"],["Allergy","حساسية"],["Eye drops","نقط عين"],["Mosquito protection","ناموس"],["Cosmetics","تجميل"],["Sleep support","نوم"],["Antibiotics","مضادات حيوية"]];
+  var SITE_DB2SITE={};
+  SITE_TAX.forEach(function(g){ g.subs.forEach(function(s){
+    var v={main:g.k,sub:s[0],m:s[1],s:s[2]};
+    SITE_DB2SITE[s[2]]=v; (s[3]||[]).forEach(function(a){ if(!SITE_DB2SITE[a]) SITE_DB2SITE[a]=v; });
+    if(!SITE_DB2SITE[s[0]]) SITE_DB2SITE[s[0]]=v;
+  }); });
+  function siteMain(k){ for(var i=0;i<SITE_TAX.length;i++) if(SITE_TAX[i].k===k) return SITE_TAX[i]; return null; }
+  function siteOf(p){ var v=p&&p.subcategory?SITE_DB2SITE[String(p.subcategory).trim()]:null; return v?{main:v.main,sub:v.sub}:{main:"",sub:""}; }
+  function siteToDb(main,sub,oldP){
+    if(oldP && oldP.subcategory){ var o=siteOf(oldP); if(o.main===main && o.sub===sub) return {m:oldP.main_category||null,s:oldP.subcategory}; }
+    var g=siteMain(main); if(!g) return null;
+    for(var i=0;i<g.subs.length;i++) if(g.subs[i][0]===sub) return {m:g.subs[i][1],s:g.subs[i][2]};
+    return null;
+  }
+  window.scSiteOf=siteOf; window.scSiteToDb=siteToDb; window.SC_SITE_TAX=SITE_TAX;
+  window.SC_SITE_KIDS=SITE_KIDS; window.SC_SITE_TOURIST=SITE_TOURIST;
   var PM_PSEUDO={best_sellers:1,top_products:1};
   function pmNormCat(v){ return String(v==null?"":v).trim().toLowerCase().replace(/[\u2019\u2018']/g,"").replace(/\s*&\s*/g,"_").replace(/\s+/g,"_"); }
   window.scNormCat=pmNormCat;
@@ -5515,6 +5572,14 @@ if(activeCategory==='settings')setTimeout(renderHotelDeliveryFees,100);
   }
   function pmProductCat(p){ return p ? (pmCatFind(p.main_category)||pmCatFind(p.cat_en)||pmCatFind(p.cat_cz)) : null; }
   function pmCatMatch(p,filterVal){
+    // kids-section: filters follow the site's sections
+    var fv=String(filterVal||"");
+    if(fv.indexOf("m:")===0) return siteOf(p).main===fv.slice(2);
+    if(fv.indexOf("s:")===0){ var so=siteOf(p); return (so.main+"|"+so.sub)===fv.slice(2); }
+    if(fv==="k:*") return !!p.kids_sub;
+    if(fv.indexOf("k:")===0) return p.kids_sub===fv.slice(2);
+    if(fv.indexOf("t:")===0) return Array.isArray(p.tourist_subs) && p.tourist_subs.indexOf(fv.slice(2))>-1;
+    if(fv==="none") return !siteOf(p).main;
     var f=pmCatFind(filterVal), c=pmProductCat(p);
     if(f) return !!c && c.key===f.key;
     return p.cat_en===filterVal || p.cat_cz===filterVal || p.main_category===filterVal;
@@ -5523,32 +5588,36 @@ if(activeCategory==='settings')setTimeout(renderHotelDeliveryFees,100);
   function pmSubOwner(sub){ for(var k in PM_SUBS){ if(k!=="eva_cosmetics" && PM_SUBS[k].indexOf(sub)!==-1) return k; } return null; }
   function pmFillCatSelects(selKey){
     var catEn=document.getElementById("pmCat_en"), catCz=document.getElementById("pmCat_cz");
-    var hEn='<option value="">— اختار —</option>', hCz=hEn;
-    pmCats.forEach(function(c){
-      if(PM_PSEUDO[c.key]) return;
-      var sel=(c.key===selKey)?' selected':'';
-      hEn+='<option value="'+esc(c.key)+'"'+sel+'>'+esc(c.label_en)+'</option>';
-      hCz+='<option value="'+esc(c.key)+'"'+sel+'>'+esc(c.label_cz)+'</option>';
-    });
-    catEn.innerHTML=hEn; catCz.innerHTML=hCz;
+    var h='<option value="">— اختار —</option>';
+    SITE_TAX.forEach(function(g){ h+='<option value="'+esc(g.k)+'"'+(g.k===selKey?' selected':'')+'>'+esc(g.l)+'</option>'; });
+    catEn.innerHTML=h; if(catCz) catCz.innerHTML=h;
   }
   function pmFillSubSelect(key, selected, selId){
     var el=document.getElementById(selId||"pmSub"); if(!el) return;
-    var subs=pmSubsFor(key);
+    var g=siteMain(key), subs=g?g.subs.map(function(x){return x[0];}):[];
     var h='<option value="">'+(key?'— اختار القسم الفرعي —':'— اختار القسم الرئيسي الأول —')+'</option>';
     subs.forEach(function(x){ h+='<option value="'+esc(x)+'"'+(x===selected?' selected':'')+'>'+esc(x)+'</option>'; });
-    if(selected && subs.indexOf(selected)===-1){
-      h+='<option value="'+esc(selected)+'" selected>⚠️ '+esc(selected)+' (مش معروف للموقع)</option>';
-    }
     el.innerHTML=h;
     if(!selected && subs.length===1) el.value=subs[0];
   }
   window.pmCatChanged=function(which){
     var catEn=document.getElementById("pmCat_en"), catCz=document.getElementById("pmCat_cz");
-    var v=(which==="cz"?catCz:catEn).value;
-    catEn.value=v; catCz.value=v;
+    var v=(which==="cz"&&catCz?catCz:catEn).value;
+    catEn.value=v; if(catCz) catCz.value=v;
     pmFillSubSelect(v,"");
   };
+  // kids-section: kids subcategory + tourist-needs checkboxes in the product form
+  function pmFillKidsTourist(p){
+    var k=document.getElementById("pmKids");
+    if(k){ var h='<option value="">— مش في قسم الأطفال —</option>'; SITE_KIDS.forEach(function(x){ h+='<option value="'+esc(x[0])+'"'+((p&&p.kids_sub===x[0])?' selected':'')+'>'+esc(x[0])+' — '+esc(x[1])+'</option>'; }); k.innerHTML=h; }
+    var t=document.getElementById("pmTourist");
+    if(t){ var cur=(p&&Array.isArray(p.tourist_subs))?p.tourist_subs:[]; t.innerHTML=SITE_TOURIST.map(function(x){ return '<label class="pm-checkbox"><input type="checkbox" value="'+esc(x[0])+'"'+(cur.indexOf(x[0])>-1?' checked':'')+'> '+esc(x[1])+'</label>'; }).join(""); }
+  }
+  function pmReadKidsTourist(){
+    var k=document.getElementById("pmKids"), t=document.getElementById("pmTourist");
+    var subs=t?Array.prototype.map.call(t.querySelectorAll("input:checked"),function(i){return i.value;}):[];
+    return {kids_sub:(k&&k.value)||null, tourist_subs:subs.length?subs:null};
+  }
   // v231: a product is locked if stock_status says so (by sc_code OR pharmacy_code) or products.out_of_stock is true
   function pmLockOf(p){
     if(!p) return undefined;
@@ -5626,7 +5695,7 @@ if(activeCategory==='settings')setTimeout(renderHotelDeliveryFees,100);
       document.getElementById("pmReorderBtn").classList.add("active");
       document.getElementById("pmReorderBtn").textContent = "✕ إلغاء الترتيب";
       document.getElementById("pmReorderHint").classList.add("on");
-      document.getElementById("pmReorderCatName").textContent = "(" + catFilter + ")";
+      var __fs=document.getElementById("pmFilterCat"); document.getElementById("pmReorderCatName").textContent = "(" + ((__fs.options[__fs.selectedIndex]||{}).text||catFilter).replace(/^↳\s*/,"") + ")";
       pmRenderList();
       // Attach Sortable after render
       setTimeout(pmAttachSortable, 100);
@@ -5777,16 +5846,20 @@ if(activeCategory==='settings')setTimeout(renderHotelDeliveryFees,100);
   };
 
   function pmFillFilterCats(){
+    // kids-section: same sections as the site
     var sel=document.getElementById("pmFilterCat");
     var cur=sel.value;
-    var html='<option value="">كل التصنيفات</option>';
-    // v213: skip marketing-only categories from category filter to avoid confusion.
-    // Use the type filter (Best Sellers EN / CZ) instead.
-    var skipKeys = ["Best sellers", "Top products", "Nejprodávanější", "Top produkty"];
-    pmCats.forEach(function(c){
-      if(skipKeys.indexOf(c.label_en) !== -1 || skipKeys.indexOf(c.label_cz) !== -1) return;
-      html+='<option value="'+esc(c.label_en)+'">'+esc(c.label_en)+'</option>';
+    var html='<option value="">📁 كل الأقسام</option>';
+    SITE_TAX.forEach(function(g){
+      html+='<optgroup label="'+esc(g.l)+'"><option value="m:'+esc(g.k)+'">'+esc(g.l)+' — الكل</option>';
+      g.subs.forEach(function(x){ html+='<option value="s:'+esc(g.k+"|"+x[0])+'">↳ '+esc(x[0])+'</option>'; });
+      html+='</optgroup>';
     });
+    html+='<optgroup label="👶 Kids & baby — أطفال"><option value="k:*">👶 قسم الأطفال — الكل</option>';
+    SITE_KIDS.forEach(function(x){ html+='<option value="k:'+esc(x[0])+'">↳ '+esc(x[0])+' — '+esc(x[1])+'</option>'; });
+    html+='</optgroup><optgroup label="🌴 Tourist needs — احتياجات السياح">';
+    SITE_TOURIST.forEach(function(x){ html+='<option value="t:'+esc(x[0])+'">↳ '+esc(x[0])+' — '+esc(x[1])+'</option>'; });
+    html+='</optgroup><option value="none">⚠️ أصناف من غير قسم على الموقع</option>';
     sel.innerHTML=html;
     if(cur) sel.value=cur;
   }
@@ -5882,7 +5955,9 @@ if(activeCategory==='settings')setTimeout(renderHotelDeliveryFees,100);
       +   '<div class="pm-meta">'
       +     '<span class="pm-tag price">'+esc(p.price_egp||"—")+' EGP</span>'
       +     '<span class="pm-tag code">'+esc(codeTag)+'</span>'
-      +     (p.cat_en?'<span class="pm-tag cat">'+esc(p.cat_en)+'</span>':'')
+      +     (function(){ var so=siteOf(p); return so.sub?'<span class="pm-tag cat">'+esc(so.sub)+'</span>':'<span class="pm-tag cat" style="background:#7f1d1d;color:#fecaca">⚠️ من غير قسم</span>'; })()
+      +     (p.kids_sub?'<span class="pm-tag cat" style="background:#1e3a8a;color:#bfdbfe">👶 '+esc(p.kids_sub)+'</span>':'')
+      +     ((Array.isArray(p.tourist_subs)&&p.tourist_subs.length)?'<span class="pm-tag cat" style="background:#134e4a;color:#99f6e4">🌴 '+p.tourist_subs.length+'</span>':'')
       +     (badgeShow?'<span class="pm-tag badge-chip">'+esc(badgeShow)+'</span>':'')
       +     lockTags
       +     (p.is_bestseller_en?'<span class="pm-tag bs-en">⭐ EN</span>':'')
@@ -5900,9 +5975,10 @@ if(activeCategory==='settings')setTimeout(renderHotelDeliveryFees,100);
     pmCurrentEdit=p;
     // Fill dropdowns
     // v231: category matched by key (works whatever spelling is stored), subcategory shown and editable
-    var pmPc=pmProductCat(p);
-    pmFillCatSelects(pmPc?pmPc.key:"");
-    pmFillSubSelect(pmPc?pmPc.key:"", p.subcategory||"");
+    var pmSite=siteOf(p);
+    pmFillCatSelects(pmSite.main);
+    pmFillSubSelect(pmSite.main, pmSite.sub);
+    pmFillKidsTourist(p);
     // Badge dropdown
     var badgeSel=document.getElementById("pmBadge");
     var bHtml='<option value="">— بدون —</option>';
@@ -5968,6 +6044,7 @@ if(activeCategory==='settings')setTimeout(renderHotelDeliveryFees,100);
     // Fill category dropdowns (all empty)
     pmFillCatSelects("");
     pmFillSubSelect("","");
+    pmFillKidsTourist(null);
     // Badge dropdown
     var badgeSel=document.getElementById("pmBadge");
     var bHtml='<option value="">— بدون —</option>';
@@ -6189,20 +6266,18 @@ if(activeCategory==='settings')setTimeout(renderHotelDeliveryFees,100);
       updated_at:new Date().toISOString()
     };
     // v231: category + subcategory. Never send an empty category on edit (that used to wipe it).
-    var pmCatKey=document.getElementById("pmCat_en").value||document.getElementById("pmCat_cz").value||"";
-    var pmCatObj=null;
-    pmCats.forEach(function(c){ if(c.key===pmCatKey) pmCatObj=c; });
+    // kids-section: the form shows the site's sections; translate the choice to the DB pair the site reads
+    var pmCatKey=document.getElementById("pmCat_en").value||"";
     var pmSubVal=document.getElementById("pmSub").value||"";
-    if(pmCatObj){ body.main_category=pmCatObj.key; body.cat_en=pmCatObj.label_en; body.cat_cz=pmCatObj.label_cz; }
-    if(pmSubVal){ body.subcategory=pmSubVal; }
+    var pmCatObj=pmCatKey?siteMain(pmCatKey):null;
+    if(pmCatObj && !pmSubVal){ toast("اختار القسم الفرعي — هو اللي بيحدد مكان الصنف في الموقع"); return; }
     if(pmCatObj && pmSubVal){
-      var pmOwner=pmSubOwner(pmSubVal);
-      if(pmOwner && pmSubsFor(pmCatObj.key).indexOf(pmSubVal)===-1){ toast("القسم الفرعي ده مش تابع للقسم الرئيسي المختار"); return; }
+      var pmDb=siteToDb(pmCatKey,pmSubVal,isNew?null:pmCurrentEdit);
+      if(!pmDb){ toast("القسم الفرعي ده مش تابع للقسم الرئيسي المختار"); return; }
+      if(pmDb.m){ body.main_category=pmDb.m; var pmOldC=pmCatFind(pmDb.m); if(pmOldC){ body.cat_en=pmOldC.label_en; body.cat_cz=pmOldC.label_cz; } }
+      body.subcategory=pmDb.s;
     }
-    if(!isNew){
-      var pmOldCat=pmProductCat(pmCurrentEdit);
-      if(pmCatObj && (!pmOldCat || pmOldCat.key!==pmCatObj.key) && !pmSubVal){ toast("غيّرت القسم الرئيسي — اختار القسم الفرعي كمان"); return; }
-    }
+    var pmKT=pmReadKidsTourist(); body.kids_sub=pmKT.kids_sub; body.tourist_subs=pmKT.tourist_subs;
     // v231: lock state goes on the product row too, so both sites and the admin always agree
     body.out_of_stock=!!pmGetLockState().single;
     // v216: Validate NEW products before creating
@@ -6417,8 +6492,8 @@ if(activeCategory==='settings')setTimeout(renderHotelDeliveryFees,100);
     pmBadges.forEach(function(b){ bHtml+='<option value="'+esc(b.label_en)+'">'+esc(b.label_en)+'</option>'; });
     bSel.innerHTML=bHtml;
     var cSel=document.getElementById("pmBulkCatSel");
-    var cHtml='<option value="">— اختار تصنيف —</option>';
-    pmCats.forEach(function(c){ if(PM_PSEUDO[c.key]) return; cHtml+='<option value="'+esc(c.key)+'">'+esc(c.label_en)+' / '+esc(c.label_cz)+'</option>'; });
+    var cHtml='<option value="">— اختار القسم —</option>';
+    SITE_TAX.forEach(function(g){ cHtml+='<option value="'+esc(g.k)+'">'+esc(g.l)+'</option>'; });
     cSel.innerHTML=cHtml;
     document.getElementById("pmBulkSubSel").style.display="none";
     pmFillSubSelect("","","pmBulkSubSel");
@@ -6468,9 +6543,9 @@ if(activeCategory==='settings')setTimeout(renderHotelDeliveryFees,100);
     if(pmBulkChoice.badge==="clear") lines.push("🗑 مسح البادج من الكل");
     if(pmBulkChoice.cat==="set"){
       var cv=document.getElementById("pmBulkCatSel").value;
-      var cvObj=pmCatFind(cv);
+      var cvObj=siteMain(cv);
       var sv=document.getElementById("pmBulkSubSel").value;
-      lines.push("📁 تغيير التصنيف لـ: "+(cvObj?cvObj.label_en:"— لسه ما اخترتش —")+" ← "+(sv||"— اختار القسم الفرعي —"));
+      lines.push("📁 تغيير القسم لـ: "+(cvObj?cvObj.l:"— لسه ما اخترتش —")+" ← "+(sv||"— اختار القسم الفرعي —"));
     }
     if(pmBulkChoice.lock==="lock") lines.push("🔒 قفل الأصناف (على الموقع)");
     if(pmBulkChoice.lock==="unlock") lines.push("🔓 فتح الأصناف (على الموقع)");
@@ -6517,14 +6592,15 @@ if(activeCategory==='settings')setTimeout(renderHotelDeliveryFees,100);
     if(pmBulkChoice.badge==="clear"){ patchBody.use_en=null; patchBody.use_cz=null; }
     if(pmBulkChoice.cat==="set"){
       var catVal=document.getElementById("pmBulkCatSel").value;
-      var matched=pmCatFind(catVal);
-      if(!catVal || !matched){ toast("اختار التصنيف الأول"); return; }
+      if(!catVal || !siteMain(catVal)){ toast("اختار القسم الأول"); return; }
       var subValBulk=document.getElementById("pmBulkSubSel").value;
       if(!subValBulk){ toast("اختار القسم الفرعي — هو اللي بيحدد مكان الأصناف في الموقع"); return; }
-      patchBody.main_category=matched.key;
-      patchBody.cat_en=matched.label_en;
-      patchBody.cat_cz=matched.label_cz;
-      patchBody.subcategory=subValBulk;
+      var bulkDb=siteToDb(catVal,subValBulk,null);
+      if(!bulkDb){ toast("القسم الفرعي ده مش تابع للقسم المختار"); return; }
+      var matched=pmCatFind(bulkDb.m);
+      patchBody.main_category=bulkDb.m;
+      if(matched){ patchBody.cat_en=matched.label_en; patchBody.cat_cz=matched.label_cz; }
+      patchBody.subcategory=bulkDb.s;
     }
     // v216: per-site locks are tracked separately and applied to stock_status after the products PATCH
 
@@ -9267,6 +9343,161 @@ body.sc-role-manager #settingsTogglePromoters,body.sc-role-manager #settingsPane
   }
   function go(){ setTimeout(run, 0); setTimeout(run, 800); }
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+})();
+</script>
+<!-- kids-section 4/12 (T): Ready kits manager — the site's "Care Kits" and "Beauty Kits" are edited here -->
+<div id="kmOverlay" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.78);z-index:9000;overflow:auto;padding:16px" dir="rtl">
+  <div style="max-width:760px;margin:0 auto;background:#0f1a2b;border:1px solid #2f4261;border-radius:16px;padding:16px;color:#e2e8f0">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+      <div style="font-size:17px;font-weight:900">🎁 الشنط الجاهزة</div>
+      <div style="display:flex;gap:6px">
+        <button onclick="kmEdit(null)" style="background:#0891b2;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:900;cursor:pointer">➕ شنطة</button>
+        <button onclick="kmClose()" style="background:#334155;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:900;cursor:pointer">✕</button>
+      </div>
+    </div>
+    <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">الشنط دي بتظهر في الموقع تحت "احتياجات السياح". الشنطة اللي فيها أقل من صنفين متاحين بتستخبى لوحدها.</div>
+    <div id="kmList"></div>
+  </div>
+</div>
+<div id="kmEditBox" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.85);z-index:9100;overflow:auto;padding:16px" dir="rtl">
+  <div style="max-width:620px;margin:0 auto;background:#0f1a2b;border:1px solid #2f4261;border-radius:16px;padding:16px;color:#e2e8f0">
+    <div style="font-size:16px;font-weight:900;margin-bottom:12px" id="kmEditTitle">تعديل شنطة</div>
+    <div style="display:grid;grid-template-columns:1fr 90px;gap:8px">
+      <label style="font-size:12px;font-weight:800">الاسم (إنجليزي)<input id="kmName" class="pm-input" dir="ltr" style="width:100%"></label>
+      <label style="font-size:12px;font-weight:800">الأيقونة<input id="kmIcon" class="pm-input" style="width:100%" placeholder="🎁"></label>
+    </div>
+    <label style="font-size:12px;font-weight:800;display:block;margin-top:8px">جملة قصيرة تحت الاسم (إنجليزي — اختياري)<input id="kmBenefit" class="pm-input" dir="ltr" style="width:100%"></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
+      <select id="kmType" class="pm-select" style="max-width:200px"><option value="care">💊 Care Kits — شنط علاج</option><option value="glow">✨ Beauty Kits — شنط جمال</option></select>
+      <label class="pm-checkbox"><input type="checkbox" id="kmPopular"> الأكثر طلباً</label>
+      <label class="pm-checkbox"><input type="checkbox" id="kmPremium"> بريميوم</label>
+      <label class="pm-checkbox"><input type="checkbox" id="kmActive" checked> ظاهرة على الموقع</label>
+      <label style="font-size:12px;font-weight:800">الترتيب <input id="kmOrder" class="pm-input" inputmode="numeric" style="width:70px"></label>
+    </div>
+    <div style="font-size:13px;font-weight:900;margin:14px 0 6px">الأصناف</div>
+    <div id="kmItems"></div>
+    <div style="display:flex;gap:6px;margin-top:8px">
+      <input id="kmAddInput" class="pm-input" list="kmProductsList" dir="ltr" placeholder="اكتب اسم الصنف أو الكود..." style="flex:1">
+      <button onclick="kmAddItem()" style="background:#0891b2;color:#fff;border:none;border-radius:10px;padding:0 14px;font-weight:900;cursor:pointer">➕ ضيف</button>
+    </div>
+    <datalist id="kmProductsList"></datalist>
+    <div style="display:flex;gap:8px;justify-content:space-between;margin-top:16px">
+      <button id="kmDeleteBtn" onclick="kmDelete()" style="background:#7f1d1d;color:#fff;border:none;border-radius:10px;padding:10px 14px;font-weight:900;cursor:pointer">🗑 حذف الشنطة</button>
+      <div style="display:flex;gap:8px">
+        <button onclick="kmEditClose()" style="background:#334155;color:#fff;border:none;border-radius:10px;padding:10px 14px;font-weight:900;cursor:pointer">إلغاء</button>
+        <button onclick="kmSave()" style="background:#16a34a;color:#fff;border:none;border-radius:10px;padding:10px 18px;font-weight:900;cursor:pointer">💾 حفظ</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var SB=window.SB_URL||"https://lbeuqkerbenrpycuvohl.supabase.co";
+  var SBK=window.SB_KEY||"sb_publishable_Lbqjl73U7lqbFNVB5Sj64A_vEe6z5cB";
+  var SBH={apikey:SBK,Authorization:"Bearer "+SBK,"Content-Type":"application/json"};
+  var kits=[], prods=[], byCode={}, cur=null, items=[];
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]; }); }
+  function say(m){ try{ toast(m); }catch(e){ console.log(m); } }
+  function codeOf(p){ return String(p.pharmacy_code||p.sc_code||"").trim(); }
+  async function load(){
+    var list=document.getElementById("kmList");
+    list.innerHTML='<div style="padding:30px;text-align:center;color:#7d95b1">جاري التحميل…</div>';
+    try{
+      var [rk,rp]=await Promise.all([
+        fetch(SB+"/rest/v1/kits?select=*&order=sort_order.asc,id.asc",{headers:SBH}),
+        fetch(SB+"/rest/v1/products?select=pharmacy_code,sc_code,name_en,is_active,out_of_stock&limit=2000",{headers:SBH})
+      ]);
+      if(!rk.ok) throw new Error("kits HTTP "+rk.status);
+      kits=await rk.json(); prods=rp.ok?await rp.json():[];
+      byCode={}; prods.forEach(function(p){ [p.pharmacy_code,p.sc_code].forEach(function(c){ c=String(c||"").trim(); if(c) byCode[c]=p; }); });
+      document.getElementById("kmProductsList").innerHTML=prods.filter(function(p){return p.is_active!==false;}).map(function(p){ return '<option value="'+esc(codeOf(p)+" — "+(p.name_en||""))+'">'; }).join("");
+      render();
+    }catch(e){ list.innerHTML='<div style="padding:20px;color:#fca5a5">حصلت مشكلة في التحميل: '+esc(e.message)+'</div>'; }
+  }
+  function render(){
+    var html="";
+    [["care","💊 Care Kits — شنط علاج"],["glow","✨ Beauty Kits — شنط جمال"]].forEach(function(t){
+      var l=kits.filter(function(k){ return (k.type||"care")===t[0]; });
+      html+='<div style="font-weight:900;margin:12px 0 6px;color:#5eead4">'+t[1]+' ('+l.length+')</div>';
+      l.forEach(function(k){
+        var n=(k.items||[]).length, missing=(k.items||[]).filter(function(it){ var p=byCode[String(it.code)]; return !p||p.is_active===false; }).length;
+        html+='<div onclick="kmEdit(\''+esc(k.id)+'\')" style="display:flex;align-items:center;gap:10px;background:#16233a;border:1px solid #2f4261;border-radius:12px;padding:10px;margin-bottom:6px;cursor:pointer;'+(k.is_active?'':'opacity:.5')+'">'
+          +'<div style="font-size:22px">'+esc(k.icon||"🎁")+'</div>'
+          +'<div style="flex:1"><div style="font-weight:900" dir="ltr" style="text-align:right">'+esc(k.name_en)+'</div>'
+          +'<div style="font-size:11px;color:#94a3b8">'+n+' صنف'+(missing?' · <span style="color:#fca5a5">⚠️ '+missing+' مش موجود</span>':'')+(k.popular?' · ⭐ الأكثر طلباً':'')+(k.premium?' · 💎 بريميوم':'')+(k.is_active?'':' · مخفية')+'</div></div>'
+          +'<div style="font-size:11px;color:#94a3b8">#'+esc(k.sort_order)+'</div></div>';
+      });
+    });
+    document.getElementById("kmList").innerHTML=html||'<div style="padding:20px">مفيش شنط</div>';
+  }
+  function renderItems(){
+    document.getElementById("kmItems").innerHTML=items.map(function(it,i){
+      var p=byCode[String(it.code)];
+      var nm=p?(p.name_en||""):(it.name?it.name+' <span style="color:#fca5a5">(⚠️ مش موجود في الأصناف)</span>':'<span style="color:#fca5a5">⚠️ كود مش موجود</span>');
+      return '<div style="display:flex;align-items:center;gap:8px;background:#16233a;border-radius:10px;padding:6px 8px;margin-bottom:4px">'
+        +'<div style="flex:1;font-size:12px" dir="ltr">'+esc(it.code)+' — '+nm+'</div>'
+        +'<input type="number" min="1" value="'+(Number(it.qty)||1)+'" onchange="kmQty('+i+',this.value)" class="pm-input" style="width:56px">'
+        +'<button onclick="kmRemove('+i+')" style="background:#7f1d1d;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>';
+    }).join("")||'<div style="font-size:12px;color:#94a3b8">لسه مفيش أصناف</div>';
+  }
+  window.kmOpen=function(){ document.getElementById("kmOverlay").style.display="block"; document.body.style.overflow="hidden"; load(); };
+  window.kmClose=function(){ document.getElementById("kmOverlay").style.display="none"; document.body.style.overflow=""; };
+  window.kmEdit=function(id){
+    cur=id?kits.find(function(k){return k.id===id;}):null;
+    var k=cur||{type:"care",icon:"🎁",is_active:true,sort_order:(kits.reduce(function(m,x){return Math.max(m,x.sort_order||0);},0)+1),items:[]};
+    document.getElementById("kmEditTitle").textContent=cur?"تعديل: "+k.name_en:"➕ شنطة جديدة";
+    document.getElementById("kmName").value=k.name_en||"";
+    document.getElementById("kmIcon").value=k.icon||"";
+    document.getElementById("kmBenefit").value=k.benefit_en||"";
+    document.getElementById("kmType").value=k.type||"care";
+    document.getElementById("kmPopular").checked=!!k.popular;
+    document.getElementById("kmPremium").checked=!!k.premium;
+    document.getElementById("kmActive").checked=k.is_active!==false;
+    document.getElementById("kmOrder").value=k.sort_order||"";
+    document.getElementById("kmDeleteBtn").style.display=cur?"block":"none";
+    items=(k.items||[]).map(function(it){ return {code:String(it.code),qty:Number(it.qty)||1,name:it.name||""}; });
+    document.getElementById("kmAddInput").value="";
+    renderItems();
+    document.getElementById("kmEditBox").style.display="block";
+  };
+  window.kmEditClose=function(){ document.getElementById("kmEditBox").style.display="none"; };
+  window.kmQty=function(i,v){ items[i].qty=Math.max(1,parseInt(v,10)||1); };
+  window.kmRemove=function(i){ items.splice(i,1); renderItems(); };
+  window.kmAddItem=function(){
+    var v=document.getElementById("kmAddInput").value.trim(); if(!v) return;
+    var code=v.split(" — ")[0].trim(), p=byCode[code];
+    if(!p){ var lc=v.toLowerCase(); p=prods.find(function(x){ return String(x.name_en||"").toLowerCase()===lc; }); if(p) code=codeOf(p); }
+    if(!p){ say("مش لاقي الصنف ده — اختار من القائمة"); return; }
+    if(items.some(function(it){return it.code===code;})){ say("الصنف موجود في الشنطة"); return; }
+    items.push({code:code,qty:1,name:p.name_en||""});
+    document.getElementById("kmAddInput").value=""; renderItems();
+  };
+  function slug(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||("kit-"+Date.now()); }
+  window.kmSave=async function(){
+    var name=document.getElementById("kmName").value.trim();
+    if(!name){ say("اكتب اسم الشنطة"); return; }
+    if(items.length<2){ say("الشنطة لازم يبقى فيها صنفين على الأقل"); return; }
+    var body={name_en:name,icon:document.getElementById("kmIcon").value.trim()||"🎁",benefit_en:document.getElementById("kmBenefit").value.trim()||null,
+      type:document.getElementById("kmType").value,popular:document.getElementById("kmPopular").checked,premium:document.getElementById("kmPremium").checked,
+      is_active:document.getElementById("kmActive").checked,sort_order:parseInt(document.getElementById("kmOrder").value,10)||0,
+      items:items.map(function(it){ var p=byCode[it.code]; return {code:it.code,qty:it.qty,name:(p&&p.name_en)||it.name||""}; }),updated_at:new Date().toISOString()};
+    try{
+      var r;
+      if(cur){ r=await fetch(SB+"/rest/v1/kits?id=eq."+encodeURIComponent(cur.id),{method:"PATCH",headers:Object.assign({},SBH,{Prefer:"return=minimal"}),body:JSON.stringify(body)}); }
+      else{ var id=slug(name); if(kits.some(function(k){return k.id===id;})) id=id+"-"+Date.now().toString(36); body.id=id; r=await fetch(SB+"/rest/v1/kits",{method:"POST",headers:Object.assign({},SBH,{Prefer:"return=minimal"}),body:JSON.stringify(body)}); }
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      say("✅ اتحفظت — هتظهر على الموقع خلال دقيقتين"); kmEditClose(); load();
+    }catch(e){ say("❌ ما اتحفظتش: "+e.message); }
+  };
+  window.kmDelete=async function(){
+    if(!cur) return;
+    if(!confirm("متأكد إنك عايز تحذف شنطة \""+cur.name_en+"\"؟ مينفعش ترجع.\nلو عايز تخفيها بس، شيل علامة (ظاهرة على الموقع).")) return;
+    try{
+      var r=await fetch(SB+"/rest/v1/kits?id=eq."+encodeURIComponent(cur.id),{method:"DELETE",headers:SBH});
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      say("🗑 اتحذفت"); kmEditClose(); load();
+    }catch(e){ say("❌ ما اتحذفتش: "+e.message); }
+  };
 })();
 </script>
 </body>
