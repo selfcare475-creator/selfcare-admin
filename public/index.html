@@ -8749,7 +8749,26 @@ body.sc-role-manager #catPromoters,body.sc-role-manager #sectionPromoters{displa
       "الطلبات: <b>" + n(p.unpaid_orders) + "</b> (جداد " + n(p.unpaid_new_orders) + ")<br>المبيعات: <b>" + money(p.unpaid_sales) + "</b><br>النقاط: <b>" + n(p.unpaid_points) + "</b> × " + n(p.point_value) + " ج = <b style=\"color:#fbbf24\">" + money(p.unpaid_commission) + "</b>";
     $("prPayAmt").value = Math.round(Number(p.unpaid_commission || 0));
     $("prPayNote").value = ""; $("prPayErr").textContent = "";
+    $("prPayUntil").value = cairoDay(0);
     $("prPayModal").classList.add("on");
+    payPreview();
+  }
+  /* 5/12/2026 (T): settle "up to a date" — e.g. end of last month — so later orders stay open for the next payout */
+  function cairoDay(offsetDays){ var d = new Date(Date.now() + offsetDays * 864e5); return d.toLocaleDateString("en-CA", {timeZone:"Africa/Cairo"}); }
+  function lastMonthEnd(){ var t = cairoDay(0).split("-"); var d = new Date(Date.UTC(+t[0], +t[1] - 1, 0)); return d.toISOString().slice(0, 10); }
+  var payPrevSeq = 0;
+  async function payPreview(){
+    if(!payP) return; var until = $("prPayUntil").value; var seq = ++payPrevSeq;
+    $("prPayErr").textContent = "";
+    try{
+      var r = await rpc("promoter_payout_preview", {p_key:key(), p_code:payP.code, p_until:until || null});
+      if(seq !== payPrevSeq) return;
+      if(r && r.error === "before_last"){ $("prPayErr").textContent = "التاريخ ده قبل آخر تصفية — اختار تاريخ بعدها."; return; }
+      var fmt = function(x){ return x ? new Date(x).toLocaleString("ar-EG", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit"}) : "البداية"; };
+      $("prPaySum").innerHTML = "من: <b>" + fmt(r.from) + "</b><br>لحد: <b>" + fmt(r.to) + "</b><br>" +
+        "الطلبات: <b>" + n(r.orders) + "</b> (جداد " + n(r.new_orders) + ")<br>المبيعات: <b>" + money(r.sales) + "</b><br>العمولة: <b style=\"color:#fbbf24\">" + money(r.commission) + "</b>";
+      $("prPayAmt").value = Math.round(Number(r.commission || 0));
+    }catch(err){ if(seq === payPrevSeq) $("prPayErr").textContent = "مقدرتش أحسب: " + err.message; }
   }
   async function showHist(code){
     var box = $("prO" + code); if(!box) return;
@@ -8798,11 +8817,16 @@ body.sc-role-manager #catPromoters,body.sc-role-manager #sectionPromoters{displa
     $("prQrClose").addEventListener("click", function(){ $("prQrModal").classList.remove("on"); });
     $("prQrDl").addEventListener("click", function(){ var a = document.createElement("a"); a.download = "QR-" + (qrP ? qrP.code + "-" + qrP.name : "promoter").replace(/[^\w\u0600-\u06FF-]+/g, "_") + ".png"; a.href = $("prQrCanvas").toDataURL("image/png"); document.body.appendChild(a); a.click(); a.remove(); });
     $("prPayClose").addEventListener("click", function(){ $("prPayModal").classList.remove("on"); });
+    $("prPayUntil").addEventListener("change", payPreview);
+    $("prPayLastMonth").addEventListener("click", function(){ $("prPayUntil").value = lastMonthEnd(); payPreview(); });
+    $("prPayToday").addEventListener("click", function(){ $("prPayUntil").value = cairoDay(0); payPreview(); });
     $("prPayForm").addEventListener("submit", async function(e){
       e.preventDefault(); if(!payP) return;
       var amt = Number($("prPayAmt").value || 0);
-      if(!confirm("تأكيد تصفية حساب " + payP.name + " بمبلغ " + Math.round(amt) + " جنيه؟ العدّاد هيبدأ من صفر بعدها.")) return;
-      try{ await rpc("promoter_payout_admin", {p_key:key(), p_code:payP.code, p_amount:amt, p_note:$("prPayNote").value.trim()}); $("prPayModal").classList.remove("on"); load(); }
+      var until = $("prPayUntil").value;
+      if(!until){ $("prPayErr").textContent = "اختار لحد أنهي تاريخ"; return; }
+      if(!confirm("تأكيد تصفية حساب " + payP.name + " لحد يوم " + until + " بمبلغ " + Math.round(amt) + " جنيه؟ الطلبات اللي بعد التاريخ ده هتفضل في الحساب الجاي.")) return;
+      try{ await rpc("promoter_payout_admin", {p_key:key(), p_code:payP.code, p_amount:amt, p_note:$("prPayNote").value.trim(), p_until:until}); $("prPayModal").classList.remove("on"); load(); }
       catch(err){ $("prPayErr").textContent = "مقدرتش أسجّل التصفية: " + err.message; }
     });
     $("prDelete").addEventListener("click", async function(){
@@ -8853,6 +8877,8 @@ body.sc-role-manager #catPromoters,body.sc-role-manager #sectionPromoters{displa
 <div id="prPayModal" dir="rtl"><form id="prPayForm" autocomplete="off">
   <h3 style="margin:0" id="prPayTitle">تصفية الحساب</h3>
   <div class="sum" id="prPaySum"></div>
+  <label>لحد تاريخ (آخر يوم داخل في الحساب)<input id="prPayUntil" type="date" required></label>
+  <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:-4px"><button type="button" id="prPayLastMonth" style="min-height:34px;border-radius:10px;border:1px solid #2a3955;background:#0b1526;color:#9ff;font:800 12px inherit;padding:0 10px">آخر الشهر اللي فات</button><button type="button" id="prPayToday" style="min-height:34px;border-radius:10px;border:1px solid #2a3955;background:#0b1526;color:#9ff;font:800 12px inherit;padding:0 10px">النهارده</button></div>
   <label>المبلغ اللي دفعته (جنيه)<input id="prPayAmt" type="number" inputmode="decimal" min="0" step="1" required></label>
   <label>ملاحظة<input id="prPayNote" placeholder="مثلاً: اتدفع كاش / فودافون كاش"></label>
   <div class="err" id="prPayErr"></div>
