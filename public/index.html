@@ -2462,6 +2462,7 @@ function card(o){
             <div class="badge ${badgeClass(group)}">${groupText(group)}</div>
             <div class="order-amount-chip">${esc(arNum(cardAmountText(o)))}</div>
             ${code?`<div class="branch-code">كود ${esc(arNum(code))}</div>`:""}
+            ${numberFrom(o.promo_discount)?`<div class="branch-code" style="background:#7f1d1d;color:#fecaca;border-color:#b91c1c">خصم ${esc(arNum(formatMoney(numberFrom(o.promo_discount))))} ج</div>`:""}
             ${adminPeopleChips(o)}
             ${dup?`<div class="dup">مكرر ×${esc(arNum(o._ids.length))}</div>`:""}
             ${phoneWarnHtml(o)}
@@ -2487,6 +2488,13 @@ function showDetailsModal(id){
   document.getElementById("detailsModalBody").innerHTML=detailsHtml(o);
   showModal("detailsModal");
 }
+function discountDetailsHtml(o){
+  /* 2026-12-06: promo/premium-card discount so staff know why the total is lower */
+  const d=numberFrom(o&&o.promo_discount);if(!d)return"";
+  const pct=numberFrom(o.promo_pct),code=clean(o.promo_code||"");
+  const what=(/^PRM-/i.test(code)?"كارت بريميم":"كود خصم")+(pct?" "+pct+"%":"")+(code?" ("+code+")":"");
+  return '<div class="details-row"><div class="details-label">خصم</div><div class="details-value"><span style="color:#f87171;font-weight:700">'+esc(arNum("−"+formatMoney(d)+" جنيه"))+'</span> <span style="opacity:.85">'+esc(arNum(what))+'</span></div></div>';
+}
 function detailsHtml(o){
   return `<div class="details-grid">
     <div class="details-row"><div class="details-label">الفندق</div><div class="details-value">${esc(hotelArName(o.hotel))}</div></div>
@@ -2496,6 +2504,7 @@ function detailsHtml(o){
     <div class="details-row"><div class="details-label">الدفع</div><div class="details-value">${esc(paymentAr(o.payment))}</div></div>
     <div class="details-row"><div class="details-label">مبلغ الدليفري</div><div class="details-value">${deliveryFeeHtml(o)}</div></div>
     <div class="details-row"><div class="details-label">الإجمالي</div><div class="details-value">${amountHtml(o)}</div></div>
+    ${discountDetailsHtml(o)}
     <div class="details-row"><div class="details-label">رقم الغرفة</div><div class="details-value">${esc(clean(o.room)?arNum(clean(o.room)):"غير محدد")}</div></div>
     <div class="details-row"><div class="details-label">المحضر</div><div class="details-value">${esc(preparedByName(o)||"غير محدد")}</div></div>
     <div class="details-row"><div class="details-label">الدليفري</div><div class="details-value">${esc(courierName(o)||"غير محدد")}</div></div>
@@ -2726,6 +2735,7 @@ function createReceiptPdfBlob(o){
   rule();
   add("Products Total: "+formatMoney(productTotal)+" EGP",9,true);
   add("Delivery Fee: "+(hasDeliveryFeeField(o)?formatMoney(deliveryFee)+" EGP":"Not specified"),9,true);
+  if(numberFrom(o.promo_discount))add("Discount"+(numberFrom(o.promo_pct)?" ("+numberFrom(o.promo_pct)+"%)":"")+": -"+formatMoney(numberFrom(o.promo_discount))+" EGP",9,true);
   add("Grand Total: "+formatMoney(grandTotal)+" EGP",11,true);
   rule();
   wrapPdfText("Please check all items with the courier before payment.",38).forEach(x=>add(x,8,false,"center"));
