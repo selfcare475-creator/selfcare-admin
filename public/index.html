@@ -9368,7 +9368,7 @@ body.sc-role-manager #settingsTogglePromoters,body.sc-role-manager #settingsPane
     var groups = [
       ["المبيعات والتسويق", ["Source", "Promoters", "Codes"]],
       ["الأسعار والتوصيل", ["Main", "Fees"]],
-      ["الفريق والأجهزة", ["Preparers", "Delivery", "Devices"]]
+      ["الفريق والأجهزة", ["Staff", "Preparers", "Delivery", "Devices"]]
     ];
     var placed = {};
     groups.forEach(function(g){
@@ -9536,5 +9536,161 @@ body.sc-role-manager #settingsTogglePromoters,body.sc-role-manager #settingsPane
   };
 })();
 </script>
+
+<!-- STAFF SHIFT CHAT START (T, 8/12/2026): "Staff" tab — employees' shift-app chats (invoices, expenses, closings, drawer handover) + send a message as الإدارة. Admin role only; talks to the staff-chat edge function with the admin key. -->
+<style id="sc-staff-css">
+body.sc-role-manager #settingsToggleStaff,body.sc-role-manager #settingsPanelStaff{display:none!important}
+#settingsPanelStaff #sectionStaff{display:block!important}
+#settingsToggleStaff .sf-n{background:#f59e0b;color:#07101d;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:900;margin-inline-start:6px}
+#sectionStaff{color:#eef6ff;font-family:inherit}
+.sf-wrap{display:grid;gap:12px}
+@media(min-width:900px){.sf-wrap{grid-template-columns:260px 1fr}}
+.sf-list{display:grid;gap:8px;align-content:start}
+.sf-st{background:#111a2b;border:1px solid #26344d;border-radius:16px;padding:12px;cursor:pointer;display:grid;gap:4px}
+.sf-st.on{border-color:#2dd4bf;background:#0f2230}
+.sf-st b{font-size:16px}.sf-st b small{color:#9aa8bd;font-weight:700;font-size:12px}
+.sf-st span{font-size:12px;color:#9aa8bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sf-st .sf-badge{justify-self:start;background:#f59e0b;color:#07101d;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:900}
+.sf-chat{background:#0b1526;border:1px solid #26344d;border-radius:20px;display:flex;flex-direction:column;min-height:60vh;max-height:78vh;overflow:hidden}
+.sf-head{padding:12px 14px;border-bottom:1px solid #26344d;font-weight:1000;display:flex;gap:8px;align-items:center}
+.sf-head .sp{flex:1}.sf-head button{min-height:36px;border-radius:10px;border:1px solid #2a3955;background:#121d31;color:#eef6ff;font:900 13px inherit;padding:0 10px}
+.sf-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+.sf-day{text-align:center;margin:6px 0}.sf-day span{background:#18243a;color:#9aa8bd;font-size:11.5px;padding:3px 10px;border-radius:8px;font-weight:800}
+.sf-row{display:flex}.sf-row.me{justify-content:flex-start}.sf-row.them{justify-content:flex-end}
+.sf-b{max-width:82%;border-radius:14px;padding:8px 10px;font-size:14px;line-height:1.5;background:#17263d;border:1px solid #26344d}
+.sf-row.them .sf-b{background:#0f3b36;border-color:#17675e}.sf-row.adm .sf-b{background:#2a2140;border-color:#5b3fa0}
+.sf-who{font-size:11.5px;font-weight:900;color:#2dd4bf;margin-bottom:2px}.sf-row.adm .sf-who{color:#c4b5fd}
+.sf-tag{display:inline-block;font-size:11px;font-weight:900;padding:2px 8px;border-radius:99px;background:#f59e0b;color:#07101d;margin-bottom:4px}
+.sf-b img{display:block;width:230px;max-width:100%;border-radius:10px;margin-bottom:4px;cursor:zoom-in}
+.sf-amt{font-weight:1000;font-size:16px;color:#fbbf24}
+.sf-txt{white-space:pre-wrap;word-break:break-word}
+.sf-kv{font-size:13px;display:grid;gap:1px}.sf-kv div{display:flex;justify-content:space-between;gap:14px}.sf-kv span:last-child{direction:ltr;font-weight:800}
+.sf-t{font-size:10.5px;color:#9aa8bd;margin-top:2px;direction:ltr;text-align:left}
+.sf-warn{color:#f87171;font-size:12px;font-weight:800}
+.sf-comp{display:flex;gap:8px;padding:10px;border-top:1px solid #26344d}
+.sf-comp textarea{flex:1;min-height:46px;max-height:120px;border-radius:14px;border:1px solid #2a3955;background:#121d31;color:#fff;font:700 14px inherit;padding:10px;resize:none}
+.sf-comp button{min-width:80px;border-radius:14px;border:0;background:#17b8aa;color:#07101d;font:900 14px inherit}
+.sf-empty{text-align:center;color:#9aa8bd;padding:24px 8px;font-weight:800;margin:auto}
+#sfViewer{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center}
+#sfViewer.on{display:flex}#sfViewer img{max-width:100%;max-height:100%}
+@media(max-width:899px){#sectionStaff.chat .sf-list{display:none}#sectionStaff:not(.chat) .sf-chat{display:none}}
+</style>
+<div id="sfViewer"><img id="sfVImg" alt=""></div>
+<script id="sc-staff-js">
+(function(){
+  var API = "https://lbeuqkerbenrpycuvohl.supabase.co/functions/v1/staff-chat";
+  var KL = {note:"",invoice_cash:"فاتورة كاش",invoice_credit:"فاتورة أجل",expense:"مصروف",closing:"تقفيل الشيفت",treasury:"صورة الخزائن",delivery:"ورقة الدليفري",handover:"تسليم الدرج"};
+  var CF = {cash:"كاش",visa:"فيزا + انستاباي",vodafone:"فودافون كاش",usd:"دولار",eur:"يورو",gbp:"استرليني",tawreed_cash:"توريد كاش",tawreed_visa:"توريد فيزا"};
+  var PH = {awny:"د. عوني", thomas:"د. توماس"};
+  var staff = [], cur = null, timer = null, seen = {};
+  function $(id){ return document.getElementById(id); }
+  function key(){ try{ return localStorage.getItem("sc_admin_role_v1") || ""; }catch(e){ return ""; } }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function fa(n){ return Number(n || 0).toLocaleString("en-US", {maximumFractionDigits:2}); }
+  function ft(d){ return new Date(d).toLocaleString("ar-EG", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit", timeZone:"Africa/Cairo"}); }
+  try{ seen = JSON.parse(localStorage.getItem("sc_staff_seen") || "{}"); }catch(e){}
+  async function api(action, d){
+    var r = await fetch(API, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(Object.assign({action:action, sc_key:key()}, d || {}))});
+    var j = await r.json().catch(function(){ return {}; });
+    if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+    return j;
+  }
+  function build(){
+    if($("sectionStaff")) return;
+    var sec = document.createElement("section"); sec.className = "section"; sec.id = "sectionStaff"; sec.dir = "rtl";
+    sec.innerHTML = '<div class="sf-wrap"><div class="sf-list" id="sfList"><div class="sf-empty">جاري التحميل...</div></div>' +
+      '<div class="sf-chat"><div class="sf-head"><button type="button" id="sfBack">→</button><span id="sfName">اختار موظف</span><span class="sp"></span><button type="button" id="sfReload">⟳</button></div>' +
+      '<div class="sf-msgs" id="sfMsgs"><div class="sf-empty">اختار موظف من القايمة</div></div>' +
+      '<div class="sf-comp"><textarea id="sfTxt" placeholder="رسالة للموظف (هتظهر عنده باسم الإدارة)"></textarea><button type="button" id="sfSend">إرسال</button></div></div></div>';
+    var acc = document.querySelector("#sectionSettings .settings-accordion");
+    var t = document.createElement("button"); t.className = "settings-toggle"; t.id = "settingsToggleStaff"; t.type = "button";
+    t.innerHTML = '<span>شات الموظفين (شيفت)<i class="sf-n" id="sfCount" hidden></i></span><span class="arrow">⌄</span>';
+    var pn = document.createElement("div"); pn.className = "settings-panel"; pn.id = "settingsPanelStaff";
+    var card = document.createElement("div"); card.className = "panel-card"; pn.appendChild(card); card.appendChild(sec);
+    t.onclick = function(){ toggleSettingsPanel("staff"); onOpen(pn.classList.contains("active")); };
+    if(acc){ acc.appendChild(t); acc.appendChild(pn); } else document.body.appendChild(sec);
+    $("sfList").addEventListener("click", function(e){ var d = e.target.closest(".sf-st"); if(d) openChat(d.dataset.id); });
+    $("sfBack").onclick = function(){ sec.classList.remove("chat"); };
+    $("sfReload").onclick = function(){ loadStaff(); if(cur) openChat(cur, true); };
+    $("sfMsgs").addEventListener("click", function(e){ var i = e.target.closest("img"); if(i){ $("sfVImg").src = i.src; $("sfViewer").classList.add("on"); } });
+    $("sfViewer").onclick = function(){ this.classList.remove("on"); };
+    $("sfSend").onclick = send;
+  }
+  function badge(){ var n = staff.filter(function(s){ return s.last && s.last.sender === "staff" && s.last.id > (seen[s.id] || 0); }).length; var b = $("sfCount"); if(b){ b.hidden = !n; b.textContent = n ? n + " جديد" : ""; } }
+  function onOpen(open){
+    clearInterval(timer);
+    if(open && window.SC_ROLE === "admin"){ loadStaff(); if(cur) openChat(cur, true); timer = setInterval(function(){ var p = $("settingsPanelStaff"); if(!document.hidden && p && p.classList.contains("active") && p.offsetParent){ loadStaff(); if(cur) openChat(cur, true); } }, 30000); }
+  }
+  async function loadStaff(){
+    try{
+      var j = await api("admin_staff"); staff = j.staff || [];
+      $("sfList").innerHTML = staff.length ? staff.map(function(s){
+        var l = s.last, nw = l && l.sender === "staff" && l.id > (seen[s.id] || 0);
+        var who = !l ? "" : l.sender === "admin" ? "الإدارة: " : l.sender === "review" ? "المراجعة: " : "";
+        var txt = l ? (who + (KL[l.kind] || "") + " " + (l.amount != null ? fa(l.amount) + " " : "") + (l.body || "")).trim().slice(0, 70) + " · " + ft(l.created_at) : "لسه مفيش رسايل";
+        return '<div class="sf-st' + (cur === s.id ? " on" : "") + '" data-id="' + s.id + '"><b>' + esc(s.name) + ' <small>' + esc(PH[s.pharmacy] || s.pharmacy) + '</small></b><span>' + esc(txt) + '</span>' + (nw ? '<i class="sf-badge">جديد</i>' : '') + '</div>';
+      }).join("") : '<div class="sf-empty">مفيش موظفين</div>';
+      badge();
+    }catch(e){ $("sfList").innerHTML = '<div class="sf-empty">مقدرتش أحمّل: ' + esc(e.message) + '</div>'; }
+  }
+  function bubble(m){
+    var side = m.sender === "staff" ? "me" : m.sender === "admin" ? "them adm" : "them", h = "", mt = m.meta || {};
+    if(m.sender !== "staff") h += '<div class="sf-who">' + (m.sender === "admin" ? "الإدارة" : "المراجعة") + '</div>';
+    if(m.kind && m.kind !== "note") h += '<div class="sf-tag">' + (KL[m.kind] || m.kind) + (mt.subtype === "pay_supplier" ? " · سداد مورد" : mt.subtype === "owner" ? " · سحب صاحب الصيدلية" : "") + (mt.shift ? " · " + esc(mt.shift) : "") + '</div>';
+    if(m.image_url) h += '<img src="' + m.image_url + '" loading="lazy" alt="">';
+    if(m.amount != null) h += '<div class="sf-amt">' + fa(m.amount) + ' ج</div>';
+    if(mt.supplier) h += '<div class="sf-txt">المورد: ' + esc(mt.supplier) + '</div>';
+    if(m.kind === "expense" && mt.pocket) h += '<div class="sf-txt">من: ' + esc(mt.pocket) + '</div>';
+    if(m.kind === "closing" && mt.fields) h += '<div class="sf-kv">' + Object.keys(mt.fields).filter(function(k){ return k !== "note"; }).map(function(k){ return '<div><span>' + (CF[k] || k) + '</span><span>' + fa(mt.fields[k]) + '</span></div>'; }).join("") + (mt.fields.note ? '<div><span>ملاحظة</span><span style="direction:rtl;font-weight:600">' + esc(mt.fields.note) + '</span></div>' : '') + '</div>';
+    if(m.kind === "handover" && mt.counts) h += '<div class="sf-kv">' + ["cash","usd","eur","gbp"].map(function(k){ var df = (mt.diffs || {})[k] || 0; return '<div><span>' + CF[k] + '</span><span>' + fa(mt.counts[k]) + ' / ' + fa((mt.expected || {})[k]) + ' ' + (Math.abs(df) < .01 ? '✅' : '<b style="color:' + (df > 0 ? '#34d399' : '#f87171') + '">' + (df > 0 ? '+' : '') + fa(df) + '</b>') + '</span></div>'; }).join("") + (mt.receiver ? '<div><span>المستلم</span><span style="direction:rtl">' + esc(mt.receiver) + '</span></div>' : '') + '</div>';
+    if(m.body) h += '<div class="sf-txt">' + esc(m.body) + '</div>';
+    if(m.sheet_status && m.sheet_status.indexOf("error") === 0) h += '<div class="sf-warn">⚠ متسجلش في الشيت</div>';
+    if(m.sender === "staff" && !m.reviewed_at) {}
+    h += '<div class="sf-t">' + ft(m.created_at) + '</div>';
+    return '<div class="sf-row ' + side + '"><div class="sf-b">' + h + '</div></div>';
+  }
+  async function openChat(id, keep){
+    cur = id; var sec = $("sectionStaff"); sec.classList.add("chat");
+    var s = staff.find(function(x){ return x.id === id; }); $("sfName").textContent = s ? s.name : "";
+    document.querySelectorAll("#sfList .sf-st").forEach(function(x){ x.classList.toggle("on", x.dataset.id === id); });
+    var L = $("sfMsgs"), atB = L.scrollHeight - L.scrollTop - L.clientHeight < 120;
+    if(!keep) L.innerHTML = '<div class="sf-empty">جاري التحميل...</div>';
+    try{
+      var j = await api("admin_messages", {staff_id:id}), h = "", day = "";
+      (j.messages || []).forEach(function(m){
+        var dk = new Date(m.created_at).toLocaleDateString("ar-EG", {weekday:"long", day:"numeric", month:"long", timeZone:"Africa/Cairo"});
+        if(dk !== day){ h += '<div class="sf-day"><span>' + dk + '</span></div>'; day = dk; }
+        h += bubble(m);
+      });
+      L.innerHTML = h || '<div class="sf-empty">لسه مفيش رسايل</div>';
+      if(!keep || atB) L.scrollTop = L.scrollHeight;
+      var ms = j.messages || []; if(ms.length){ seen[id] = ms[ms.length - 1].id; try{ localStorage.setItem("sc_staff_seen", JSON.stringify(seen)); }catch(e){} }
+      loadStaffQuiet();
+    }catch(e){ L.innerHTML = '<div class="sf-empty">مقدرتش أحمّل: ' + esc(e.message) + '</div>'; }
+  }
+  function loadStaffQuiet(){ var l = $("sfList"); var y = l.scrollTop; loadStaff().then(function(){ l.scrollTop = y; }); }
+  async function send(){
+    var t = $("sfTxt").value.trim(); if(!t || !cur) return;
+    var b = $("sfSend"); b.disabled = true;
+    try{ await api("admin_send", {staff_id:cur, body:t}); $("sfTxt").value = ""; await openChat(cur); }
+    catch(e){ alert("مقدرتش أبعت: " + e.message); }
+    b.disabled = false;
+  }
+  function init(){
+    build();
+    var _sc = window.setCategory;
+    if(typeof _sc === "function") window.setCategory = function(cat){
+      var toStaff = cat === "staff" && window.SC_ROLE === "admin";
+      if(cat === "staff") cat = toStaff ? "settings" : "orders";
+      var r = _sc.apply(this, [cat].concat([].slice.call(arguments, 1)));
+      if(toStaff){ var p = $("settingsPanelStaff"); if(p && !p.classList.contains("active")) toggleSettingsPanel("staff"); onOpen(true); if(p) p.scrollIntoView({block:"start"}); }
+      return r;
+    };
+    setTimeout(function(){ if(window.SC_ROLE === "admin") loadStaff(); }, 2500);
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+<!-- STAFF SHIFT CHAT END -->
 </body>
 </html>
