@@ -9640,7 +9640,7 @@ body.sc-role-manager #settingsToggleStaff,body.sc-role-manager #settingsPanelSta
     if(m.image_url) h += '<img src="' + m.image_url + '" loading="lazy" alt="">';
     if(m.amount != null) h += '<div class="sf-amt">' + fa(m.amount) + ' ج</div>';
     if(mt.supplier) h += '<div class="sf-txt">المورد: ' + esc(mt.supplier) + '</div>';
-    if(m.kind === "expense" && mt.pocket) h += '<div class="sf-txt">من: ' + esc(mt.pocket) + '</div>';
+    if(mt.source === "drawer") h += '<div class="sf-txt">من: الدرج 🗄 (مش في الشيت)</div>'; else if(m.kind === "expense" && mt.pocket) h += '<div class="sf-txt">من: الخزنة (' + esc(mt.pocket) + ')</div>';
     if(m.kind === "closing" && mt.fields) h += '<div class="sf-kv">' + Object.keys(mt.fields).filter(function(k){ return k !== "note"; }).map(function(k){ return '<div><span>' + (CF[k] || k) + '</span><span>' + fa(mt.fields[k]) + '</span></div>'; }).join("") + (mt.fields.note ? '<div><span>ملاحظة</span><span style="direction:rtl;font-weight:600">' + esc(mt.fields.note) + '</span></div>' : '') + '</div>';
     if(m.kind === "handover" && mt.counts) h += '<div class="sf-kv">' + ["cash","usd","eur","gbp"].map(function(k){ var df = (mt.diffs || {})[k] || 0; return '<div><span>' + CF[k] + '</span><span>' + fa(mt.counts[k]) + ' / ' + fa((mt.expected || {})[k]) + ' ' + (Math.abs(df) < .01 ? '✅' : '<b style="color:' + (df > 0 ? '#34d399' : '#f87171') + '">' + (df > 0 ? '+' : '') + fa(df) + '</b>') + '</span></div>'; }).join("") + (mt.receiver ? '<div><span>المستلم</span><span style="direction:rtl">' + esc(mt.receiver) + '</span></div>' : '') + '</div>';
     if(m.body) h += '<div class="sf-txt">' + esc(m.body) + '</div>';
