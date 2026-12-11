@@ -8913,9 +8913,9 @@ body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc
 .pc-st.live{background:#14532d;color:#86efac}.pc-st.soon{background:#1e3a8a;color:#bfdbfe}.pc-st.end{background:#3f3f46;color:#d4d4d8}.pc-st.off{background:#7f1d1d;color:#fecaca}
 .pc-line{color:#9aa8bd;font-size:13px;font-weight:800;margin-top:6px;line-height:1.7}
 .pc-line b{color:#eef6ff}
-.pc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.pc-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
 .pc-stats div{background:#0b1526;border:1px solid #26344d;border-radius:14px;padding:8px 6px;text-align:center}
-.pc-stats b{display:block;font-size:18px;color:#2dd4bf}.pc-stats span{font-size:11px;color:#9aa8bd;font-weight:800}
+.pc-stats b{display:block;font-size:16px;color:#2dd4bf}.pc-stats b.dis{color:#fbbf24}.pc-stats b.cx{color:#f87171}.pc-stats span{font-size:11px;color:#9aa8bd;font-weight:800}
 .pc-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .pc-actions button{min-height:42px;border-radius:12px;border:0;font:900 12.5px inherit;background:#24324d;color:#fff}
 .pc-actions .pc-tog.on{background:#7f1d1d}.pc-actions .pc-tog{background:#15803d}
@@ -8960,14 +8960,9 @@ body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc
 .pk-tag.used{background:#14532d;color:#86efac}.pk-tag.open{background:#1e3a8a;color:#bfdbfe}.pk-tag.end{background:#3f3f46;color:#d4d4d8}.pk-tag.wait{background:#78350f;color:#fde68a}
 </style>
 <section class="section" id="sectionCodes" dir="rtl">
-  <div class="pc-help">الزبون بيكتب الكود في السلة على الموقع، والخصم بيتحسب لوحده على المنتجات بس (مش التوصيل).
-    الكود بيشتغل من تاريخ البداية لتاريخ النهاية بتوقيت مصر، وبعدها بيقفل لوحده. كل رقم موبايل ياخده مرة واحدة.
-    أي لينك فيه <b dir="ltr">?code=الكود</b> بيحط الكود للزبون أوتوماتيك.</div>
   <div class="pc-field" id="pcField"><div><b>خانة الكود في الموقع</b><span id="pcFieldSt">...</span></div><button type="button" id="pcFieldBtn" disabled>...</button></div>
   <div class="pk-box" id="pkBox">
     <div class="pk-head"><div><b>💳 كروت البريميم (واتساب)</b><span id="pkSt">...</span></div><button type="button" id="pkBtn" disabled>...</button></div>
-    <div class="pk-help">بعد أول أوردر يتسلّم، العميل بياخد مع رسالة التقييم كارت دهبي فيه QR بخصم <b id="pkPct">10</b>% مرة واحدة، صالح <b id="pkDays">30</b> يوم.
-      أي حد معاه الكارت يقدر يستخدمه، بس مرة واحدة بس، والأوردر بتاعه مبيتحسبش لأي مروج.</div>
     <div class="pc-stats" id="pkStats"></div>
     <div class="pk-list" id="pkList"></div>
   </div>
@@ -9021,7 +9016,7 @@ body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc
     return '<div class="pc-card' + (c.active ? "" : " off") + '"><div class="pc-top"><span class="pc-code">' + esc(c.code) + '</span><span class="pc-st ' + st[0] + '">' + st[1] + '</span></div>' +
       '<div class="pc-line">خصم <b>' + c.pct + '%</b> على المنتجات · من <b>' + show(from) + '</b> لحد آخر يوم <b>' + show(last) + '</b>' +
       (c.once_per_phone ? " · مرة لكل رقم" : "") + ex + (c.note ? '<br>' + esc(c.note) : "") + '</div>' +
-      '<div class="pc-stats"><div><b>' + n(c.orders) + '</b><span>طلبات</span></div><div><b>' + n(c.sales) + '</b><span>مبيعات (ج)</span></div><div><b>' + n(c.discount) + '</b><span>اتخصم (ج)</span></div></div>' +
+      '<div class="pc-stats"><div><b>' + n(c.orders) + '</b><span>طلبات</span></div><div><b>' + n(c.sales) + '</b><span>إجمالي المبيعات (ج)</span></div><div><b class="dis">' + n(c.discount) + '</b><span>إجمالي الخصم (ج)</span></div><div><b class="cx">' + n(c.cancelled) + '</b><span>ملغي</span></div></div>' +
       '<div class="pc-actions"><button type="button" class="pc-tog' + (c.active ? " on" : "") + '" data-tog="' + c.id + '">' + (c.active ? "إيقاف" : "تشغيل") + '</button>' +
       '<button type="button" data-orders="' + esc(c.code) + '">' + (open[c.code] ? "إخفاء" : "الطلبات") + '</button><button type="button" data-edit="' + c.id + '">تعديل</button></div>' +
       '<div class="pc-olist" id="pcO' + c.id + '"></div></div>';
@@ -9076,13 +9071,15 @@ body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc
   function d2(iso){ return iso ? new Date(iso).toLocaleDateString("en-GB", {timeZone:"Africa/Cairo", day:"numeric", month:"numeric"}) : "—"; }
   function paintCards(j){
     if(!j) return;
-    $("pkSt").textContent = j.enabled ? "شغالة — بتتبعت مع رسالة التقييم" : "موقوفة — مفيش كروت بتتبعت";
+    $("pkSt").textContent = j.enabled ? "شغالة" : "موقوفة";
     var b = $("pkBtn"); b.textContent = j.enabled ? "إيقاف" : "تشغيل"; b.className = j.enabled ? "on" : ""; b.disabled = false; b.dataset.on = j.enabled ? "1" : "";
-    $("pkPct").textContent = j.pct; $("pkDays").textContent = j.days;
+    $("pkSt").textContent += " · خصم " + j.pct + "% · صالح " + j.days + " يوم";
     var cards = j.cards || [], now = Date.now();
     var sent = cards.filter(function(c){ return c.sent_at; }).length, used = cards.filter(function(c){ return c.used_order; });
     var sales = used.reduce(function(t, c){ return t + (Number(c.used_total) || 0); }, 0);
-    $("pkStats").innerHTML = '<div><b>' + n(sent) + '</b><span>كروت اتبعتت</span></div><div><b>' + n(used.length) + '</b><span>اتستخدمت</span></div><div><b>' + n(sales) + '</b><span>مبيعات (ج)</span></div>';
+    var disc = used.reduce(function(t, c){ return t + (Number(c.used_discount) || 0); }, 0);
+    var rate = sent ? Math.round(used.length * 100 / sent) : 0;
+    $("pkStats").innerHTML = '<div><b>' + n(sent) + '</b><span>كروت اتبعتت</span></div><div><b>' + n(used.length) + ' <small style="font-size:11px;color:#9aa8bd">(' + rate + '%)</small></b><span>اتستخدمت</span></div><div><b>' + n(sales) + '</b><span>إجمالي المبيعات (ج)</span></div><div><b class="dis">' + n(disc) + '</b><span>إجمالي الخصم (ج)</span></div>';
     $("pkList").innerHTML = cards.length ? cards.map(function(c){
       var tag = c.used_order ? '<span class="pk-tag used">اتستخدم · #' + c.used_order + '</span>'
         : (now >= Date.parse(c.expires_at) ? '<span class="pk-tag end">انتهى</span>'
