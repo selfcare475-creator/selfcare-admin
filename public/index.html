@@ -8913,9 +8913,9 @@ body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc
 .pc-st.live{background:#14532d;color:#86efac}.pc-st.soon{background:#1e3a8a;color:#bfdbfe}.pc-st.end{background:#3f3f46;color:#d4d4d8}.pc-st.off{background:#7f1d1d;color:#fecaca}
 .pc-line{color:#9aa8bd;font-size:13px;font-weight:800;margin-top:6px;line-height:1.7}
 .pc-line b{color:#eef6ff}
-.pc-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
-.pc-stats div{background:#0b1526;border:1px solid #26344d;border-radius:14px;padding:8px 6px;text-align:center}
-.pc-stats b{display:block;font-size:16px;color:#2dd4bf}.pc-stats b.dis{color:#fbbf24}.pc-stats b.cx{color:#f87171}.pc-stats span{font-size:11px;color:#9aa8bd;font-weight:800}
+.pc-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.pc-stats div{background:#0b1526;border:1px solid #1f2b42;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column-reverse;gap:2px;text-align:right}
+.pc-stats b{display:block;font-size:22px;line-height:1.15;color:#eef6ff;font-weight:900;direction:rtl;text-align:right}.pc-stats b small{font-size:12px;color:#9aa8bd;font-weight:800;margin-right:4px}.pc-stats b.ok{color:#2dd4bf}.pc-stats b.dis{color:#fbbf24}.pc-stats b.cx{color:#f87171}.pc-stats span{font-size:12px;color:#8b98ad;font-weight:800}
 .pc-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .pc-actions button{min-height:42px;border-radius:12px;border:0;font:900 12.5px inherit;background:#24324d;color:#fff}
 .pc-actions .pc-tog.on{background:#7f1d1d}.pc-actions .pc-tog{background:#15803d}
@@ -8950,12 +8950,18 @@ body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc
 .pk-head button.on{background:#7f1d1d}
 .pk-help{color:#c9b98f;font-size:12px;font-weight:700;line-height:1.7;margin:8px 0}
 .pk-help b{color:#F3D27A}
-.pk-list{display:grid;gap:6px;margin-top:10px;max-height:420px;overflow:auto}
-.pk-c{display:grid;grid-template-columns:1fr auto;gap:4px 8px;background:#0b1526;border:1px solid #26344d;border-radius:12px;padding:8px 10px;font-size:12px}
-.pk-c .cd{font:900 14px monospace;color:#fbbf24;direction:ltr;text-align:right}
-.pk-c .ph{direction:ltr;text-align:left;color:#eef6ff;font-weight:800}
-.pk-c .mt{color:#9aa8bd;font-weight:700;grid-column:1/-1}
-.pk-c a{color:#2dd4bf;font-weight:900;text-decoration:none}
+.pk-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px;background:#0b1526;border-radius:14px;padding:4px}
+.pk-tabs button{min-height:38px;border-radius:11px;border:0;background:transparent;color:#9aa8bd;font:900 13px inherit}
+.pk-tabs button.on{background:#24324d;color:#eef6ff}
+.pk-list{display:grid;gap:0;margin-top:8px;max-height:460px;overflow:auto;border:1px solid #1f2b42;border-radius:14px;background:#0b1526}
+.pk-c{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;padding:10px 12px;border-bottom:1px solid #1a2538;font-size:12px}
+.pk-c:last-child{border-bottom:0}
+.pk-c .cd{font:900 14px monospace;color:#fbbf24;direction:ltr;text-align:right;text-decoration:none}
+.pk-c .amt{font-weight:900;font-size:14px;color:#eef6ff;direction:rtl;text-align:left}
+.pk-c .amt small{display:block;font-size:11px;color:#fbbf24;text-align:left}
+.pk-c .mt{color:#8b98ad;font-weight:700}
+.pk-c .st{font-size:11px;font-weight:900;color:#8b98ad;text-align:left}
+.pk-c .st.end{color:#6b7280}.pk-c .st.wait{color:#fde68a}
 .pk-tag{border-radius:99px;padding:2px 9px;font-size:11px;font-weight:900}
 .pk-tag.used{background:#14532d;color:#86efac}.pk-tag.open{background:#1e3a8a;color:#bfdbfe}.pk-tag.end{background:#3f3f46;color:#d4d4d8}.pk-tag.wait{background:#78350f;color:#fde68a}
 </style>
@@ -8964,6 +8970,7 @@ body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc
   <div class="pk-box" id="pkBox">
     <div class="pk-head"><div><b>💳 كروت البريميم (واتساب)</b><span id="pkSt">...</span></div><button type="button" id="pkBtn" disabled>...</button></div>
     <div class="pc-stats" id="pkStats"></div>
+    <div class="pk-tabs" id="pkTabs"><button type="button" class="on" data-f="used">المستخدمة</button><button type="button" data-f="all">كل الكروت</button></div>
     <div class="pk-list" id="pkList"></div>
   </div>
   <div class="pc-bar"><button type="button" class="pc-add" id="pcAdd">+ كود خصم جديد</button><button type="button" id="pcReload" aria-label="تحديث">↻</button></div>
@@ -9016,7 +9023,7 @@ body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc
     return '<div class="pc-card' + (c.active ? "" : " off") + '"><div class="pc-top"><span class="pc-code">' + esc(c.code) + '</span><span class="pc-st ' + st[0] + '">' + st[1] + '</span></div>' +
       '<div class="pc-line">خصم <b>' + c.pct + '%</b> على المنتجات · من <b>' + show(from) + '</b> لحد آخر يوم <b>' + show(last) + '</b>' +
       (c.once_per_phone ? " · مرة لكل رقم" : "") + ex + (c.note ? '<br>' + esc(c.note) : "") + '</div>' +
-      '<div class="pc-stats"><div><b>' + n(c.orders) + '</b><span>طلبات</span></div><div><b>' + n(c.sales) + '</b><span>إجمالي المبيعات (ج)</span></div><div><b class="dis">' + n(c.discount) + '</b><span>إجمالي الخصم (ج)</span></div><div><b class="cx">' + n(c.cancelled) + '</b><span>ملغي</span></div></div>' +
+      '<div class="pc-stats"><div><b class="ok">' + n(c.orders) + '</b><span>طلبات</span></div><div><b class="cx">' + n(c.cancelled) + '</b><span>ملغية</span></div><div><b>' + n(c.sales) + '<small>ج</small></b><span>المبيعات</span></div><div><b class="dis">' + n(c.discount) + '<small>ج</small></b><span>الخصم</span></div></div>' +
       '<div class="pc-actions"><button type="button" class="pc-tog' + (c.active ? " on" : "") + '" data-tog="' + c.id + '">' + (c.active ? "إيقاف" : "تشغيل") + '</button>' +
       '<button type="button" data-orders="' + esc(c.code) + '">' + (open[c.code] ? "إخفاء" : "الطلبات") + '</button><button type="button" data-edit="' + c.id + '">تعديل</button></div>' +
       '<div class="pc-olist" id="pcO' + c.id + '"></div></div>';
@@ -9079,22 +9086,31 @@ body.sc-role-manager #catCodes,body.sc-role-manager #settingsToggleCodes,body.sc
     var sales = used.reduce(function(t, c){ return t + (Number(c.used_total) || 0); }, 0);
     var disc = used.reduce(function(t, c){ return t + (Number(c.used_discount) || 0); }, 0);
     var rate = sent ? Math.round(used.length * 100 / sent) : 0;
-    $("pkStats").innerHTML = '<div><b>' + n(sent) + '</b><span>كروت اتبعتت</span></div><div><b>' + n(used.length) + ' <small style="font-size:11px;color:#9aa8bd">(' + rate + '%)</small></b><span>اتستخدمت</span></div><div><b>' + n(sales) + '</b><span>إجمالي المبيعات (ج)</span></div><div><b class="dis">' + n(disc) + '</b><span>إجمالي الخصم (ج)</span></div>';
-    $("pkList").innerHTML = cards.length ? cards.map(function(c){
-      var tag = c.used_order ? '<span class="pk-tag used">اتستخدم · #' + c.used_order + '</span>'
-        : (now >= Date.parse(c.expires_at) ? '<span class="pk-tag end">انتهى</span>'
-        : (!c.sent_at ? '<span class="pk-tag wait">متبعتش لسه</span>' : '<span class="pk-tag open">لسه متستخدمش</span>'));
-      return '<div class="pk-c"><span class="cd">' + esc(c.code) + '</span>' + tag + '<span class="ph">' + esc(c.masked) + '</span>' +
-        '<a href="' + CARD_FN + encodeURIComponent(c.code) + '" target="_blank" rel="noopener">عرض الكارت</a>' +
-        '<span class="mt">اتعمل ' + d2(c.issued_at) + (c.source_order ? ' من أوردر #' + c.source_order : '') + ' · صالح لحد ' + d2(c.expires_at) +
-        (c.used_order ? ' · الأوردر ' + n(c.used_total) + ' ج (−' + n(c.used_discount) + ')' : '') + '</span></div>';
-    }).join("") : '<div class="pc-empty" style="padding:10px">مفيش كروت اتعملت لسه</div>';
+    $("pkStats").innerHTML = '<div><b>' + n(sent) + '</b><span>كروت مرسلة</span></div><div><b class="ok">' + n(used.length) + '<small>' + rate + '%</small></b><span>كروت مستخدمة</span></div><div><b>' + n(sales) + '<small>ج</small></b><span>المبيعات</span></div><div><b class="dis">' + n(disc) + '<small>ج</small></b><span>الخصم</span></div>';
+    window.__pkCards = cards; window.__pkUsedN = used.length; paintList();
+  }
+  var pkFilter = "used";
+  function paintList(){
+    var cards = window.__pkCards || [], now = Date.now();
+    var tabs = $("pkTabs").querySelectorAll("button");
+    tabs[0].textContent = "المستخدمة ("+ n(window.__pkUsedN || 0) + ")"; tabs[1].textContent = "كل الكروت (" + n(cards.length) + ")";
+    tabs.forEach(function(t){ t.classList.toggle("on", t.dataset.f === pkFilter); });
+    var list = pkFilter === "used" ? cards.filter(function(c){ return c.used_order; }) : cards;
+    $("pkList").innerHTML = list.length ? list.map(function(c){
+      var link = '<a class="cd" href="' + CARD_FN + encodeURIComponent(c.code) + '" target="_blank" rel="noopener">' + esc(c.code) + '</a>';
+      if(c.used_order) return '<div class="pk-c">' + link + '<span class="amt">' + n(c.used_total) + ' ج<small>−' + n(c.used_discount) + ' ج</small></span>' +
+        '<span class="mt">أوردر #' + c.used_order + ' · ' + d2(c.used_at) + '</span><span></span></div>';
+      var st = now >= Date.parse(c.expires_at) ? ['end', 'منتهية'] : (!c.sent_at ? ['wait', 'لم تُرسل'] : ['', 'صالحة حتى ' + d2(c.expires_at)]);
+      return '<div class="pk-c">' + link + '<span class="st ' + st[0] + '">' + st[1] + '</span>' +
+        '<span class="mt">' + (c.source_order ? 'من أوردر #' + c.source_order + ' · ' : '') + d2(c.issued_at) + '</span><span></span></div>';
+    }).join("") : '<div class="pc-empty" style="padding:14px">' + (pkFilter === "used" ? 'لا توجد كروت مستخدمة' : 'لا توجد كروت') + '</div>';
   }
   async function loadCards(){
     try{ paintCards(await rpc("premium_cards_admin", {p_key:key()})); }
     catch(e){ $("pkSt").textContent = "مقدرتش أقرأ الكروت: " + e.message; }
   }
   function init(){
+    $("pkTabs").onclick = function(e){ var t = e.target.closest("button"); if(!t) return; pkFilter = t.dataset.f; paintList(); };
     $("pkBtn").onclick = async function(){ this.disabled = true;
       try{ await rpc("premium_cards_switch_admin", {p_key:key(), p_on:!this.dataset.on}); loadCards(); }catch(e){ alert("مقدرتش أغيّر: " + e.message); this.disabled = false; } };
     /* 3/12 (T): Codes lives inside Settings as its own fold (no separate top button) */
